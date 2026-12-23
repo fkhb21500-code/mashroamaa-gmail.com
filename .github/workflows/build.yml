@@ -36,7 +36,7 @@ jobs:
           mkdir -p www && cp index.html www/
           echo '{"name":"water","version":"1.0.0"}' > package.json
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          echo '{"appId":"com.hajal.water","appName":"مياه حجل وباصفاء","webDir":"www"}' > capacitor.config.json
+          echo '{"appId":"com.hajal.water.admin","appName":"إدارة مياه حجل","webDir":"www"}' > capacitor.config.json
           npx cap add android
           cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
