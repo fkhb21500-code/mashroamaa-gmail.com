@@ -1,63 +1,69 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مياه حجل وباصفاء</title>
 <style>
-:root{--ink:#0d2b36;--water:#0b6e80;--bg:#eef4f4;--card:#fff;--brass:#b98a2e;--bad:#b3362c}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif;padding-bottom:80px}
-header{background:var(--water);color:#fff;padding:16px;border-bottom:4px solid var(--brass)}
-h1{font-size:19px;margin:0}#state{font-size:13px}
-main{padding:12px}section{display:none}section.on{display:block}
-.box{background:var(--card);border-radius:10px;padding:12px;margin-bottom:10px}
-input,select{width:100%;padding:11px;margin:4px 0 10px;border:1px solid #bcd;border-radius:8px;font:inherit}
-button{background:var(--water);color:#fff;border:0;border-radius:8px;padding:11px 14px;font:inherit;margin:3px 0}
-button.alt{background:var(--brass)}
-.meter{direction:ltr;display:inline-block;background:var(--ink);color:#fff;border:2px solid var(--brass);border-radius:6px;padding:2px 12px;font-size:24px;letter-spacing:4px}
-.due{color:var(--bad);font-weight:700}
-nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--card);border-top:1px solid #cdd}
-nav button{flex:1;background:none;color:var(--ink);border-radius:0;margin:0;font-size:13px;padding:16px 2px}
-nav button.on{color:var(--water);font-weight:700;border-top:3px solid var(--water)}
+:root{--ink:#102f3a;--water:#08697c;--bg:#edf3f4;--card:#fff;--brass:#b5872b;--bad:#b3362c;--line:#d3e0e3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif;padding-bottom:30px}
+.top{position:sticky;top:0;z-index:2;background:var(--water);color:#fff;padding-top:env(safe-area-inset-top)}
+header{padding:12px 16px 4px}h1{font-size:18px;margin:0}#state{font-size:12px;opacity:.85}
+nav{display:flex;border-bottom:3px solid var(--brass)}nav button{flex:1;background:none;border-radius:0;margin:0;padding:12px 2px;font-size:14px;border-bottom:4px solid transparent}
+nav button.on{background:#fff2;font-weight:700;border-bottom-color:#fff}
+main{padding:14px;max-width:560px;margin:auto}section{display:none}section.on{display:block}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2,h3{font-size:16px;margin:0 0 8px}label{display:block;font-size:14px}
+input,select{width:100%;min-height:48px;padding:10px 12px;margin:4px 0 12px;border:1px solid #adc4ca;border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:3px solid #08697c55}
+button{min-height:48px;background:var(--water);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit}
+button:active{filter:brightness(1.2)}main button{width:100%;margin:4px 0}button.alt{background:var(--brass)}
+.meter{direction:ltr;display:inline-block;background:var(--ink);color:#fff;border:3px solid var(--brass);border-radius:8px;padding:2px 14px;font-size:26px;letter-spacing:5px;font-variant-numeric:tabular-nums}
+.due{color:var(--bad);font-weight:700}#stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+#stats div{background:var(--card);border-radius:14px;padding:12px;border-top:4px solid var(--water)}#stats b{display:block;font-size:24px}
+#toast{position:fixed;bottom:60px;left:16px;right:16px;background:var(--ink);color:#fff;padding:12px;border-radius:10px;text-align:center;z-index:5}
+dialog{border:0;border-radius:14px;width:88%;white-space:pre-line}dialog button{width:48%}
+#ptabs{display:flex;gap:4px;margin-bottom:10px}#ptabs button{width:auto;flex:1;padding:8px 2px;font-size:13px;background:#fff;color:var(--ink);border:1px solid var(--line)}#ptabs button.sel{background:var(--water);color:#fff}.pane{display:none}.pane.sel{display:block}#login{position:fixed;inset:0;z-index:9;background:var(--bg);padding:60px 24px}#login[hidden]{display:none}
+nav{display:grid;grid-template-columns:repeat(4,1fr)}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid var(--line);padding:4px}#out{margin-bottom:10px}
 </style></head><body>
-<header><h1>مشروع مياه حجل سلمون وباصفاء</h1><div id="state"></div></header>
+<div class="top"><header><h1>مشروع مياه حجل سلمون وباصفاء</h1><div id="state"></div></header><nav><button class=on onclick="tab('home',this)">الرئيسية</button><button onclick="tab('subs',this)">المشتركون</button><button onclick="tab('read',this)">القراءات</button><button onclick="tab('col',this)">التحصيل</button><button onclick="tab('sew',this)">الصرف الصحي</button><button onclick="tab('acc',this)">الحسابات</button><button onclick="tab('rep',this)">التقارير</button><button onclick="tab('set',this)">الإعدادات</button></nav></div>
 <main>
-<section id="home" class="on"><div class="box" id="stats"></div><button onclick="sync()">مزامنة الآن</button><div id="log"></div></section>
+<section id="home" class="on"><div id="stats"></div><button onclick="tab('subs')">إضافة مشترك</button><button class="alt" onclick="tab('read')">تسجيل قراءة أو سداد</button><button onclick="syncNow()">مزامنة الآن</button><button id="out" onclick="location.reload()">تسجيل الخروج</button><h3>آخر العمليات (الإصدار 8)</h3><div id="log"></div></section>
 
 <section id="read"><div class="box">
 <label>المشترك<select id="rm" onchange="preview()"></select></label>
-<div>القراءة السابقة <span class="meter" id="prev">0</span></div>
+<label>شهر الفاتورة<input id="month" type="month"></label><div>القراءة السابقة <span class="meter" id="prev">0</span></div>
 <label>القراءة الحالية<input id="cur" inputmode="decimal" oninput="preview()"></label>
-<p id="calc"></p><button onclick="saveRead()">حفظ الفاتورة</button></div>
-<div class="box"><label>مبلغ السداد من المشترك المحدد<input id="pay" inputmode="decimal"></label>
-<button class="alt" onclick="savePay()">تسجيل السداد</button></div></section>
+<label>رسوم أخرى (اكتب سالباً للخصم)<input id="oth" oninput="preview()"></label><label>رسوم صيانة<input id="mnt" inputmode="decimal" oninput="preview()"></label><p id="calc"></p><button onclick="saveRead()">حفظ الفاتورة</button><button class="alt" onclick="printBill()">طباعة آخر فاتورة / PDF</button></div>
+<div class="box"><label>طباعة الفترة<input id="bmonth" type="month"></label><button onclick="printAll()">كل فواتير الشهر في ملف واحد</button><button class="alt" onclick="printCuts()">طباعة كل إشعارات القطع</button><button onclick="cutList()">إرسال إشعارات القطع بالواتساب</button><div id="cuts"></div></div></section>
+<section id="col"><div class="box"><label>المشترك<select id="pm"></select></label></div>
+<div class="box"><label>مبلغ السداد من المشترك المحدد<input id="pay" inputmode="decimal"></label><select id="ccy"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select><select id="method"><option>نقداً</option><option>العمقي</option><option>أمجاد</option><option>الكريمي</option></select><input id="rate" inputmode="decimal" placeholder="سعر الصرف (للسعودي فقط)">
+<button class="alt" onclick="savePay()">تسجيل السداد</button><button onclick="printReceipt()">طباعة آخر إيصال</button></div>
+<div class="box"><button onclick="statement()">كشف حساب المشترك المحدد</button><div id="st"></div></div></section>
 
 <section id="subs"><div class="box">
 <input id="m" placeholder="رقم العداد / كود المشترك">
 <input id="n" placeholder="اسم المشترك">
+<select id="area"><option>حجل سلمون</option><option>باصفاء</option><option>بامطاحن</option><option>حدث</option><option>الكورة</option></select>
+<select id="kind"><option value="">مشترك سابق (بدون رسوم اشتراك)</option><option value="newFee">اشتراك جديد</option><option value="subFee">اشتراك فرعي</option></select>
+<input id="code" placeholder="رمز الاستعلام في الواتساب" inputmode="numeric"><select id="status"><option>نشط</option><option>مقطوع</option><option>موقف</option></select>
 <input id="p" placeholder="رقم الهاتف" inputmode="tel">
 <input id="l" placeholder="القراءة السابقة" inputmode="decimal">
 <input id="b" placeholder="الرصيد المتأخر (اتركه فارغاً لعدم التغيير)" inputmode="decimal">
 <button onclick="saveSub()">حفظ المشترك</button></div>
 <input id="q" placeholder="بحث بالاسم أو رقم العداد" oninput="render()"><div id="list"></div></section>
 
-<section id="set"><div class="box">
-<h3>إعدادات الربط مع قوقل شيت</h3>
-<label>رابط تطبيق الويب (ينتهي بـ exec)<input id="url" dir="ltr"></label>
-<label>اسم الصفحة<input id="sheet"></label>
-<label>حساب قوقل<input id="account" type="email" dir="ltr"></label>
-<label>الرمز السري<input id="key" type="password"></label>
-<h3>التسعيرة</h3>
-<label>سعر الوحدة<input id="price" inputmode="decimal"></label>
-<label>رسوم ثابتة شهرية<input id="fee" inputmode="decimal"></label>
-<button onclick="saveSet()">حفظ الإعدادات</button>
-<button class="alt" onclick="test()">اختبار الاتصال</button></div></section>
-</main>
-<nav>
-<button class="on" onclick="tab('home',this)">الرئيسية</button>
-<button onclick="tab('read',this)">القراءة والسداد</button>
-<button onclick="tab('subs',this)">المشتركون</button>
-<button onclick="tab('set',this)">الإعدادات</button>
-</nav>
+<section id="acc"><div id="boxes" class="box"></div>
+<div class="box"><h3>إيرادات أخرى</h3><input id="iwho" placeholder="مصدر الإيراد والبيان"><input id="inc" inputmode="decimal" placeholder="المبلغ"><select id="iccy"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select><button onclick="income()">حفظ سند الإيراد</button></div>
+<div class="box"><h3>كشف ربع سنوي</h3><input id="qy" inputmode="numeric" placeholder="السنة"><select id="qn"><option value="1">الربع الأول</option><option value="2">الربع الثاني</option><option value="3">الربع الثالث</option><option value="4">الربع الرابع</option></select><button onclick="quarter()">عرض الكشف</button><button class="alt" onclick="printQuarter()">طباعة / PDF</button><div id="qout"></div></div>
+<div class="box"><h3>سند صرف</h3><select id="item"><option>وقود</option><option>كهرباء</option><option>صيانة المضخات</option><option>صيانة الشبكة</option><option>أجور العمال</option><option>قطع غيار</option><option>مصروفات إدارية</option><option>أخرى</option></select>
+<input id="who" placeholder="المستفيد والبيان"><input id="ex" inputmode="decimal" placeholder="المبلغ"><select id="eccy"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select><button onclick="spend()">حفظ سند الصرف</button></div>
+</section>
+<section id="sew"><div class="box"><label>المشترك<select id="sm" onchange="render()"></select></label><p id="sinfo"></p><button onclick="sewJoin()">تسجيل / إيقاف اشتراك الصحي</button><input id="spay" inputmode="decimal" placeholder="مبلغ السداد (ريال يمني)"><button class="alt" onclick="sewPay()">سداد الصحي</button></div>
+</section>
+<section id="rep"><div class="box"><select id="rtype" onchange="report()"><option value="bills">الفواتير</option><option value="paid">التحصيل</option><option value="late">المتأخرات</option><option value="spent">المصروفات</option><option value="subs">المشتركون</option><option value="sew">الصرف الصحي</option></select><input id="rmonth" type="month" onchange="report()"><button onclick="printReport()">طباعة / PDF</button></div><div id="rout" class="box"></div><div id="areas" class="box"></div></section>
+<section id="set"><div id="ptabs"><button data-p="pj">المشروع</button><button data-p="pr">التسعير</button><button data-p="us">المستخدمون</button><button data-p="ln">الربط</button><button data-p="bp">النسخ</button></div><div class="box pane" id="pj"><label>اسم المشروع<input id="pname" ></label><label>مدير المشروع<input id="manager" ></label><label>هاتف التواصل<input id="phone" inputmode="tel"></label><label>المناطق (افصل بينها بفاصلة ،)<input id="areas" ></label><label>عنوان المشروع<input id="address" ></label><label>اسم المحاسب<input id="accountant" ></label><label>رصيد الصندوق الافتتاحي (يمني)<input id="openY" inputmode="decimal"></label><label>رصيد الصندوق الافتتاحي (سعودي)<input id="openS" inputmode="decimal"></label><label>أشهر التأخر قبل القطع<input id="cut" inputmode="numeric"></label><label>حساب العمقي<input id="b1" ></label><label>أمجاد حساب الفواتير<input id="b2" ></label><label>حساب الكريمي<input id="b3" ></label><label>واتساب الاستعلام<input id="wa" ></label><label>حجم ورق الطباعة<select id="paper"><option>A4</option><option>A5</option><option value="80mm">حراري 80</option><option value="58mm">حراري 58</option></select></label><label>عدد نسخ الفاتورة<select id="copies"><option value="2">نسختان</option><option value="1">نسخة واحدة</option></select></label><button onclick="saveSet()">حفظ</button></div><div class="box pane" id="pr"><label>سعر الوحدة<input id="price" inputmode="decimal"></label><label>الرسوم الشهرية<input id="fee" inputmode="decimal"></label><label>رسوم الاشتراك الجديد<input id="newFee" inputmode="decimal"></label><label>رسوم الصرف الصحي الشهرية<input id="sewFee" inputmode="decimal"></label><label>سعر وحدة الصرف الصحي (حسب عداد الماء)<input id="sewPrice" inputmode="decimal"></label><label>رسوم الصيانة الشهرية الافتراضية<input id="mfee" inputmode="decimal"></label><label>رسوم الاشتراك الفرعي<input id="subFee" inputmode="decimal"></label><button onclick="saveSet()">حفظ</button></div><div class="box pane" id="us"><label>اسم المستخدم<input id="un" ></label><label>الرقم السري (4 أرقام على الأقل)<input id="up" type="password" inputmode="numeric"></label><label>الدور<select id="ur"></select></label><button onclick="addUser()">حفظ المستخدم</button><div id="ulist"></div></div><div class="box pane" id="ln"><label>رابط تطبيق الويب<input id="url" dir="ltr"></label><label>اسم الصفحة<input id="sheet" ></label><label>حساب قوقل<input id="account" dir="ltr"></label><label>الرمز السري<input id="key" type="password"></label><button onclick="saveSet()">حفظ</button><button class="alt" onclick="test()">اختبار الاتصال</button><button onclick="pushAll()">رفع كل المشتركين للموقع</button></div><div class="box pane" id="bp"><textarea id="bk" rows="4" style="width:100%" placeholder="الصق النسخة هنا للاستعادة"></textarea><button onclick="backup()">إنشاء ونسخ النسخة</button><button class="alt" onclick="restore()">استعادة من النص</button></div></section></main><div id="login" hidden><h2>تسجيل الدخول</h2><select id="lu"></select><input id="lp" type="password" inputmode="numeric" placeholder="الرقم السري"><button onclick="login()">دخول</button></div><dialog id="snd"><p>إرسال الرسالة عبر</p><button onclick="go('com.whatsapp')">واتساب</button> <button onclick="go('com.whatsapp.w4b')">واتساب أعمال</button><button class="alt" onclick="go()">لاحقاً</button></dialog><div id="toast" hidden></div><dialog id="dlg"><p id="dmsg"></p><button id="yes">نعم</button> <button id="no" class="alt">إلغاء</button></dialog>
+
+<script src="qrcode.js"></script>
+<script>window.onerror=(m,f,l)=>{document.getElementById('state').textContent='خطأ: '+m+' ('+l+')'}</script>
 <script>
 const $=id=>document.getElementById(id);
 let db={subs:{},ops:[],set:{sheet:'الرد الآلي',price:0,fee:0}};
@@ -67,49 +73,185 @@ const txt=v=>String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).
 const num=v=>{v=txt(v).replace('٫','.');return v===''?NaN:Number(v)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const r2=x=>Math.round(x*100)/100;
-function tab(id,btn){document.querySelectorAll('section,nav button').forEach(e=>e.classList.remove('on'));$(id).classList.add('on');btn.classList.add('on');render()}
-function op(type,s,amount){db.ops.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),type,m:s.m,name:s.name,date:new Date().toLocaleString('en-GB'),cur:s.last,amount,bal:s.bal,synced:false});save();render();sync()}
+let tt;
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500)}
+function ask(t){return new Promise(ok=>{$('dmsg').textContent=t;$('dlg').showModal();const end=v=>{$('dlg').close();ok(v)};$('yes').onclick=()=>end(true);$('no').onclick=()=>end(false)})}
+const ROLES={'مدير النظام':'bill pay sub spend set','إدارة المشروع':'sub spend','المحاسب':'bill pay sub spend','المحصل':'pay','قارئ العدادات':'bill','مسؤول الصيانة':'spend'};
+const TABS={read:['bill'],col:['pay'],sew:['bill','pay','sub'],rep:['sub','spend'],subs:['sub'],acc:['spend'],set:['set']};
+let me=null;db.users=db.users||[];
+const can=p=>!db.users.length||!!me&&ROLES[me.role].split(' ').includes(p);
+const deny=p=>{if(can(p))return false;toast('ليست لديك صلاحية');return true};
+const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+function perms(){for(const [t,p] of Object.entries(TABS))document.querySelectorAll(`[onclick="tab('${t}',this)"],[onclick="tab('${t}')"]`).forEach(e=>e.hidden=!p.some(can));$('out').hidden=!me}
+function pane(p){document.querySelectorAll('.pane,#ptabs button').forEach(e=>e.classList.toggle('sel',e.id===p||e.dataset.p===p))}
+async function addUser(){if(deny('set'))return;const name=$('un').value.trim(),pin=txt($('up').value);let role=$('ur').value;
+ if(!name||pin.length<4)return toast('أدخل الاسم ورقماً سرياً من 4 أرقام');
+ if(!db.users.length&&role!=='مدير النظام')return toast('أول مستخدم يجب أن يكون مدير النظام');
+ const old=db.users.find(u=>u.name===name);
+ if(old&&old.role==='مدير النظام'&&role!==old.role&&db.users.filter(u=>u.role===old.role).length<2)return toast('لا يمكن إزالة آخر مدير');
+ const u={name,role,pin:await hash(name+':'+pin)};
+ if(old)Object.assign(old,u);else db.users.push(u);if(!me||me.name===name)me=old||u;
+ $('un').value=$('up').value='';save();users();perms();toast('تم حفظ المستخدم')}
+function users(){$('ulist').innerHTML=db.users.map(u=>`<div>${esc(u.name)} — ${u.role}</div>`).join('')}
+async function login(){const u=db.users[$('lu').value];if(u.pin!==await hash(u.name+':'+txt($('lp').value)))return toast('الرقم السري غير صحيح');
+ me=u;$('login').hidden=true;$('lp').value='';perms();tab('home')}
+function project(){const c=db.set;document.querySelector('h1').textContent=c.pname||'مشروع مياه حجل سلمون وباصفاء';
+ const v=$('area').value;$('area').innerHTML=(c.areas||'حجل سلمون،باصفاء،بامطاحن،حدث،الكورة').split(/[،,]/).filter(x=>x.trim()).map(x=>`<option>${esc(x.trim())}</option>`).join('');if(v)$('area').value=v}
+function tab(id){if(TABS[id]&&!TABS[id].some(can))return toast('ليست لديك صلاحية');document.querySelectorAll('section,nav button').forEach(e=>e.classList.remove('on'));$(id).classList.add('on');document.querySelector(`nav [onclick*="'${id}'"]`).classList.add('on');scrollTo(0,0);render()}
+if(!db.set.v3){Object.assign(db.set,{v3:1,fee:db.set.fee||1000,newFee:50000,subFee:30000});save()}
+function op(type,s,amount,x){db.ops.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),type,m:s.m,name:s.name,date:new Date().toLocaleString('en-GB'),cur:s.last,amount,bal:s.bal,synced:false,...x});if(me)db.ops.at(-1).type+=' | '+me.name;save();render();sync()}
 
-function saveSub(){
+async function saveSub(){if(deny('sub'))return;
  const m=txt($('m').value),name=$('n').value.trim(),old=db.subs[m];
- if(!m||!name)return alert('أدخل رقم العداد والاسم');
- if(old&&!confirm('المشترك '+old.name+' موجود، تعديل بياناته؟'))return;
+ if(!m||!name)return toast('أدخل رقم العداد والاسم');
+ if(old&&!await ask('المشترك '+old.name+' موجود، تعديل بياناته؟'))return;
  const s=old||{m,last:0,bal:0,prev:0,use:0,amount:0,paid:0,paidDate:''};
- s.name=name;s.phone=txt($('p').value)||s.phone||'';
+ s.name=name;s.code=txt($('code').value)||s.code||'';s.status=$('status').value;s.area=$('area').value;const k=$('kind').value,f=!old&&k?Number(db.set[k]):0;s.phone=txt($('p').value)||s.phone||'';
  if(!isNaN(num($('l').value)))s.last=num($('l').value);
  if(!isNaN(num($('b').value)))s.bal=num($('b').value);
- db.subs[m]=s;['m','n','p','l','b'].forEach(i=>$(i).value='');
- op(old?'تعديل':'مشترك',s,0);
+ if(f)s.bal=r2(s.bal+f);db.subs[m]=s;['m','n','p','l','b','code'].forEach(i=>$(i).value='');
+ op(old?'تعديل':'مشترك',s,f);$('kind').value='';toast('تم حفظ المشترك');
 }
 function bill(){const s=db.subs[$('rm').value],c=num($('cur').value);
  if(!s||isNaN(c)||c<s.last)return null;
- const use=r2(c-s.last),amount=r2(use*db.set.price+Number(db.set.fee));return{s,c,use,amount}}
+ const use=r2(c-s.last),water=r2(use*db.set.price+Number(db.set.fee)),other=num($('oth').value)||0,mt=num($('mnt').value)||0;return{s,c,use,water,other,mt,amount:r2(water+other+mt)}}
 function preview(){const s=db.subs[$('rm').value];$('prev').textContent=s?s.last:0;
  const b=bill();$('calc').innerHTML=b?`الاستهلاك ${b.use} — الفاتورة ${b.amount}<br><span class="due">الإجمالي المطلوب ${r2(b.s.bal+b.amount)}</span>`:($('cur').value?'القراءة غير صحيحة أو أقل من السابقة':'')}
-function saveRead(){const b=bill();
- if(!b)return alert('اختر المشترك وأدخل قراءة لا تقل عن السابقة');
- if(!(db.set.price>0))return alert('حدد سعر الوحدة من الإعدادات أولاً');
- const s=b.s;
- if(!confirm(`${s.name}\nالاستهلاك: ${b.use}\nالفاتورة: ${b.amount}\nحفظ؟`))return;
+async function saveRead(){if(deny('bill'))return;const b=bill();
+ if(!b)return toast('اختر المشترك وأدخل قراءة لا تقل عن السابقة');
+ if(!(db.set.price>0))return toast('حدد سعر الوحدة من الإعدادات أولاً');
+ const s=b.s,mo=$('month').value;
+ if(s.status==='موقف')return toast('الحساب موقف');
+ if(!mo)return toast('حدد شهر الفاتورة');
+ if((s.months||[]).includes(mo))return toast('صدرت فاتورة هذا الشهر للمشترك');
+ if(!await ask(`${s.name}\nالاستهلاك: ${b.use}\nالفاتورة: ${b.amount}\nحفظ؟`))return;
  Object.assign(s,{prev:s.last,last:b.c,use:b.use,amount:b.amount,bal:r2(s.bal+b.amount)});
- $('cur').value='';op('قراءة',s,b.amount)}
-function savePay(){const s=db.subs[$('rm').value],a=num($('pay').value);
- if(!s||!(a>0))return alert('اختر المشترك وأدخل المبلغ');
- if(!confirm(`سداد ${a} من ${s.name}؟`))return;
- s.bal=r2(s.bal-a);s.paid=a;s.paidDate=new Date().toLocaleDateString('en-GB');$('pay').value='';op('سداد',s,a)}
-function send(m){const s=db.subs[m];let p=s.phone.replace(/\D/g,'');if(p.length===9&&p[0]==='7')p='967'+p;
- location.href='https://wa.me/'+p+'?text='+encodeURIComponent(`مشروع مياه حجل سلمون وباصفاء\nالمشترك: ${s.name} (${s.m})\nالقراءة: ${s.prev} ← ${s.last}\nالاستهلاك: ${s.use}\nقيمة الفاتورة: ${s.amount}\nالإجمالي المطلوب: ${s.bal}`)}
+ $('cur').value=$('oth').value='';s.months=[...(s.months||[]),mo];const sw=s.sewer&&!(s.smonths||[]).includes(mo)?r2(Number(db.set.sewFee||0)+b.use*Number(db.set.sewPrice||0)):0;
+ if(sw){s.sbal=r2((s.sbal||0)+sw);s.smonths=[...(s.smonths||[]),mo]}
+ db.no=(db.no||0)+1;s.inv=db.no;op('قراءة',s,b.amount,{month:mo,no:db.no,snap:{sew:sw,water:b.water,other:b.other,mt:b.mt,paidLast:paidSince(s.m),status:s.status,code:s.code,stotal:s.sbal||0,prev:s.prev,last:s.last,use:s.use,amount:b.amount,total:s.bal,price:db.set.price,fee:db.set.fee,area:s.area}});toast('تم حفظ الفاتورة');if(sw)op('فاتورة صحي',s,sw,{month:mo,bal:s.sbal});offer(s.m,billMsg(s))}
+async function savePay(){if(deny('pay'))return;const s=db.subs[$('pm').value],a=num($('pay').value);
+ if(!s||!(a>0))return toast('اختر المشترك وأدخل المبلغ');
+ const c=$('ccy').value,rt=c==='SAR'?num($('rate').value):1;
+ if(!(rt>0))return toast('أدخل سعر الصرف');
+ const y=r2(a*rt),unit=c==='SAR'?'ر.س':'ر.ي',way=$('method').value;
+ if(!await ask(`سداد ${a} ${unit} من ${s.name}\nيخصم ${y} ر.ي، حفظ؟`))return;
+ db.rc=(db.rc||0)+1;
+ s.bal=r2(s.bal-y);s.paid=y;s.paidDate=new Date().toLocaleDateString('en-GB');$('pay').value='';op(`سداد (${unit}) سند ${db.rc}${c==='SAR'?' صرف '+rt:''} - ${way}`,s,a,{ccy:c,left:s.bal});toast('تم تسجيل السداد');offer(s.m,receiptMsg(s,a,c))}
+const LINE='====================';
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}/${z(d.getMonth()+1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`};
+const title=(t,m)=>{const o=lastOp(m,o=>o.snap),n=o?+o.month.slice(5):new Date().getMonth()+1;return`*_${t} شهر ${n} (${MONTHS[n-1]})_*`};
+const state=x=>x.status&&x.status!=='نشط'?x.status:'جاهز';
+const left=v=>v<0?`المبلغ الباقي لكم: ${-v} ريال`:`المبلغ المتبقي عليكم: ${v} ريال`;
+const foot=()=>(db.set.url?'للاستعلام: '+db.set.url+'\n':'')+db.set.pname;
+const receiptMsg=(x,a,c,sew)=>[title(sew?'سند قبض صرف صحي':'سند قبض',x.m),LINE,`اسم المشترك: ${x.name}`,`تم سداد مبلغ وقدره: ${a} ${c==='SAR'?'ريال سعودي':'ريال'}`,`الحالة: ${state(x)}`,left(sew?x.sbal:x.bal),`تاريخ الدفع: ${stamp()}`,LINE,db.set.pname].join('\n');
+function billMsg(x){const o=lastOp(x.m,o=>o.snap),p=o&&o.snap;
+ return[title('فاتورة مياه',x.m),LINE,`اسم المشترك: ${x.name}`,...(p?[`القراءة السابقة: ${p.prev}`,`القراءة الحالية: ${p.last}`,`الاستهلاك: ${p.use} متر`,`قيمة الفاتورة: ${p.amount} ريال`]:[]),left(x.bal),...(x.sbal?[`الصرف الصحي: ${x.sbal} ريال`]:[]),LINE,`العمقي: ${db.set.b1}`,`أمجاد: ${db.set.b2}`,`الكريمي: ${db.set.b3}`,foot()].join('\n')}
+const cutMsg=x=>['*_إشعار قطع خدمة المياه_*',LINE,`اسم المشترك: ${x.name}`,left(x.bal),...(x.sbal?[`الصرف الصحي: ${x.sbal} ريال`]:[]),'نرجو السداد سريعاً لتجنب قطع الخدمة.',`تاريخ الإشعار: ${stamp()}`,LINE,foot()].join('\n');
+let msg=null;
+function offer(m,text){msg={m,text};$('snd').showModal()}
+function go(pkg){$('snd').close();if(!pkg)return;let p=txt(db.subs[msg.m].phone||'').replace(/\D/g,'').replace(/^00/,'');if(p.length===9&&p[0]==='7')p='967'+p;
+ if(!p)return toast('لا يوجد رقم هاتف للمشترك');
+ if(window.Printer&&Printer.wa)Printer.wa(p,msg.text,pkg);else location.href='https://wa.me/'+p+'?text='+encodeURIComponent(msg.text)}
+const send=m=>offer(m,billMsg(db.subs[m]));
+function cutList(){const l=Object.values(db.subs).filter(x=>overdue(x)>=Number(db.set.cut));
+ $('cuts').innerHTML=l.map(x=>`<button data-m="${esc(x.m)}" onclick="offer(this.dataset.m,cutMsg(db.subs[this.dataset.m]))">${esc(x.name)} — ${x.bal}</button>`).join('')||'<p>لا يوجد مشتركون مستحقون للقطع</p>'}
+async function pushAll(){if(deny('set'))return;if(!db.set.url)return toast('أدخل رابط الربط');toast('جاري الرفع');try{await call({ops:[],subs:Object.values(db.subs)});toast('تم رفع كل المشتركين')}catch(e){toast('تعذر الرفع: '+e.message)}}
 
-function render(){
+async function spend(){if(deny('spend'))return;const a=num($('ex').value),c=$('eccy').value,w=$('who').value.trim();
+ if(!(a>0)||!w)return toast('أدخل المبلغ والبيان');
+ const unit=c==='SAR'?'ر.س':'ر.ي';if(!await ask(`صرف ${a} ${unit}؟`))return;
+ db.vc=(db.vc||0)+1;$('ex').value=$('who').value='';
+ op(`صرف (${unit}) سند ${db.vc}`,{m:'',name:$('item').value+' - '+w,last:'',bal:''},a,{ccy:c});toast('تم حفظ سند الصرف')}
+const line=o=>`<div>${o.date.slice(0,10)} ${esc(o.type)} ${o.month||''}: <b>${o.amount}</b></div>`;
+function statement(){const s=db.subs[$('pm').value];if(!s)return toast('اختر المشترك');
+ $('st').innerHTML=`<h3>${esc(s.name)} — الرصيد ${s.bal} ر.ي</h3>`+db.ops.filter(o=>o.m===s.m).map(line).join('')}
+function accounts(){
+ const box=c=>r2(db.ops.filter(o=>(o.ccy||'YER')===c).reduce((t,o)=>t+(o.type.startsWith('سداد')||o.type.startsWith('إيراد')?o.amount:o.type.startsWith('صرف')?-o.amount:0),0));
+ $('boxes').innerHTML=`<h3>أرصدة الصناديق (دون الرصيد الافتتاحي)</h3>يمني: <b>${box('YER')}</b><br>سعودي: <b>${box('SAR')}</b>`;
+ const a={};Object.values(db.subs).forEach(s=>{const k=s.area||'غير محدد';a[k]=a[k]||[0,0];a[k][0]++;a[k][1]+=Math.max(s.bal,0)});
+ $('areas').innerHTML='<h3>المتأخرات حسب المنطقة</h3>'+Object.entries(a).map(([k,v])=>`<div>${k}: ${v[0]} مشترك — <b>${r2(v[1])}</b></div>`).join('')}
+function backup(){$('bk').value=JSON.stringify(db);$('bk').select();document.execCommand('copy');toast('نُسخت، احفظها في واتساب أو الملاحظات')}
+async function restore(){let d;try{d=JSON.parse($('bk').value)}catch(e){}
+ if(!d||!d.subs||!d.ops||!d.set)return toast('النص ليس نسخة صالحة');
+ if(!await ask('ستُستبدل كل البيانات الحالية، متابعة؟'))return;db=d;save();location.reload()}
+
+const lastOp=(m,f)=>[...db.ops].reverse().find(o=>o.m===m&&f(o));
+function qr(t){if(!window.qrcode)return'';const q=qrcode(0,'M');q.addData(t);q.make();return q.createImgTag(3)}
+function printDoc(body,name){const p=db.set.paper||'A4',t=p.endsWith('mm');
+ const html=`<html dir="rtl"><head><meta charset="utf-8"><style>@page{size:${t?p+' auto':p};margin:${t?'2mm':'10mm'}}body{font:${t?11:14}px sans-serif;color:#000}table{width:100%;border-collapse:collapse}td,th{border:1px solid #000;padding:4px}td.h{font-weight:bold;background:#ddd}.c{border:2px solid #000;padding:8px;margin-bottom:12px;page-break-inside:avoid;text-align:center}h2{margin:2px}</style></head><body>${body}</body></html>`;
+ if(window.Printer)Printer.print(html,name);else toast('الطباعة تعمل في التطبيق المبني بملف build.yml الجديد')}
+const head=()=>`<h2>${esc(db.set.pname)}</h2><div>للتواصل: ${esc(db.set.phone||'')}</div>`;
+const rows=a=>'<table>'+a.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1]??'')}</td></tr>`).join('')+'</table>';
+const MONTHS='يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' ');
+function paidSince(m){let t=0;for(const o of [...db.ops].reverse()){if(o.m!==m)continue;if(o.snap)break;if(o.type.startsWith('سداد')&&!o.type.startsWith('سداد صحي'))t+=o.amount*(o.ccy==='SAR'?Number((o.type.match(/صرف ([\d.]+)/)||[])[1]||0):1)}return r2(t)}
+const money=v=>Number(v||0).toLocaleString('en')+' ريال';
+function billHtml(o){const x=o.snap,c=db.set,mo=+o.month.slice(5),prev=r2(x.total-x.amount),due=r2(x.total+(x.stotal||0));
+ const last=x.paidLast?money(x.paidLast):prev>0?'لم يتم الدفع لذا سيتم القطع':money(0);
+ const tr=(...a)=>'<tr>'+a.map(v=>Array.isArray(v)?`<td colspan="${v[1]}" class="h">${v[0]}</td>`:`<td>${v}</td>`).join('')+'</tr>';
+ return(c.copies==='1'?['نسخة العميل']:['نسخة العميل','نسخة المحاسب']).map(copy=>`<div class="c"><table>
+${tr([`فاتورة مياه شهر ${mo} (${MONTHS[mo-1]}) — ${copy}`,2],'آخر مبلغ مدفوع',last)}
+${tr('اسم المشترك',`<b>${esc(o.name)}</b>`,prev<0?'لكم من السابق':'المتأخرات',money(prev))}
+${tr('قيمة الاستهلاك والرسوم الشهرية',money(x.water??x.amount),'رسوم أخرى',money(x.other))}
+${tr('رسوم صيانة',money(x.mt),'الصرف الصحي (مع متأخراته)',money(x.stotal))}
+${tr([due<0?'المبلغ الباقي لكم':'المبلغ المطلوب',2],[`<b style="font-size:1.4em">${money(due)}</b>`,2])}
+${tr('القراءة السابقة','القراءة الحالية','الاستهلاك بالمتر المكعب','رقم الفاتورة')}
+${tr(x.prev,x.last,x.use,o.no)}
+${tr('العمقي','أمجاد حساب الفواتير','الكريمي','التاريخ')}
+${tr(esc(c.b1||''),esc(c.b2||''),esc(c.b3||''),o.date.slice(0,10))}
+${tr([`للاستعلام عن الفاتورة أرسل الرمز (${esc(x.code||o.m)}) إلى رقم الواتساب ${esc(c.wa||'')}`,3],'الرجاء إحضار الفاتورة عند الدفع')}
+</table>${qr(`HAJAL|INV:${o.no}|M:${o.m}|${o.month}|TOTAL:${due}`)}<b>${x.status&&x.status!=='نشط'?(x.status==='موقف'?'الحساب موقف':'مقطوع'):esc(c.pname)}</b></div>`).join('')}
+function printBill(){const o=lastOp($('rm').value,o=>o.snap);if(!o)return toast('لا توجد فاتورة صادرة لهذا المشترك');printDoc(billHtml(o),'فاتورة '+o.no)}
+function printAll(){const mo=$('bmonth').value,l=db.ops.filter(o=>o.snap&&o.month===mo);if(!l.length)return toast('لا توجد فواتير لهذا الشهر');printDoc(l.map(billHtml).join(''),'فواتير '+mo)}
+function overdue(x){let rem=x.bal,n=0;for(const o of [...db.ops].reverse())if(rem>0&&o.m===x.m&&o.snap){rem-=o.snap.amount;n++}return rem>0?n+1:n}
+async function printCuts(){const l=Object.values(db.subs).filter(x=>overdue(x)>=Number(db.set.cut));if(!l.length)return toast('لا يوجد مشتركون مستحقون للقطع');
+ if(!await ask(`طباعة ${l.length} إشعار قطع؟\n${l.map(x=>x.name).join('، ')}`))return;
+ printDoc(l.map(x=>`<div class="c">${head()}<h2>إشعار قطع خدمة</h2>${rows([['المشترك',x.name],['رقم العداد',x.m],['المنطقة',x.area],['متأخرات المياه ر.ي',x.bal],['متأخرات الصحي ر.ي',x.sbal||0],['التاريخ',new Date().toLocaleDateString('en-GB')]])}<p>نرجو السداد سريعاً لتجنب إيقاف الخدمة وفق نظام المشروع.</p><p>إدارة المشروع: ..........</p></div>`).join(''),'إشعارات القطع')}
+const per=o=>{const x=new Date(+o.id.split('-')[0]);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
+async function income(){if(deny('spend'))return;const a=num($('inc').value),c=$('iccy').value,w=$('iwho').value.trim();if(!(a>0)||!w)return toast('أدخل المبلغ والبيان');
+ const unit=c==='SAR'?'ر.س':'ر.ي';if(!await ask(`قبض إيراد ${a} ${unit}؟`))return;db.ic=(db.ic||0)+1;$('inc').value=$('iwho').value='';
+ op(`إيراد (${unit}) سند ${db.ic}`,{m:'',name:w,last:'',bal:''},a,{ccy:c});toast('تم حفظ الإيراد')}
+function quarter(){const y=$('qy').value,q=+$('qn').value,from=`${y}-${String(q*3-2).padStart(2,'0')}`,to=`${y}-${String(q*3).padStart(2,'0')}`;
+ const inQ=m=>m>=from&&m<=to,is=(o,p)=>o.type.startsWith(p),sum=l=>r2(l.reduce((t,o)=>t+o.amount,0));
+ let h=`<h3>كشف محاسبة الربع ${q} لسنة ${y}</h3>`;
+ for(const [c,name,open] of [['YER','الريال اليمني',db.set.openY],['SAR','الريال السعودي',db.set.openS]]){
+  const all=db.ops.filter(o=>(o.ccy||'YER')===c),cash=all.filter(o=>is(o,'سداد')||is(o,'إيراد')||is(o,'صرف'));
+  const start=r2(Number(open||0)+cash.filter(o=>per(o)<from).reduce((t,o)=>t+(is(o,'صرف')?-o.amount:o.amount),0));
+  const l=cash.filter(o=>inQ(per(o))),sew=sum(l.filter(o=>is(o,'سداد صحي'))),water=sum(l.filter(o=>is(o,'سداد')&&!is(o,'سداد صحي'))),oth=sum(l.filter(o=>is(o,'إيراد'))),sp=l.filter(o=>is(o,'صرف'));
+  const items={};sp.forEach(o=>{const k=o.name.split(' - ')[0];items[k]=r2((items[k]||0)+o.amount)});
+  h+=`<h3>${name}</h3>`+rows([['رصيد أول الفترة',start],['تحصيل المياه',water],['تحصيل الصرف الصحي',sew],['إيرادات أخرى',oth],['إجمالي المقبوضات',r2(water+sew+oth)],...Object.entries(items).map(([k,v])=>['مصروف: '+k,v]),['إجمالي المصروفات',sum(sp)],['رصيد آخر الفترة',r2(start+water+sew+oth-sum(sp))]])}
+ const billed=p=>sum(db.ops.filter(o=>is(o,p)&&inQ(o.month||per(o))));
+ h+='<h3>المستحقات المصدرة (ر.ي)</h3>'+rows([['فواتير المياه',billed('قراءة')],['فواتير الصرف الصحي',billed('فاتورة صحي')],['رسوم اشتراكات',billed('مشترك')]]);
+ $('qout').innerHTML=h}
+function printQuarter(){quarter();printDoc(head()+rows([['العنوان',db.set.address],['المدير',db.set.manager],['المحاسب',db.set.accountant]])+$('qout').innerHTML+'<p>المحاسب: ........ المدير: ........</p>','كشف ربع سنوي')}
+function printReceipt(){const o=lastOp($('pm').value,o=>o.type.startsWith('سداد'));if(!o)return toast('لا يوجد سداد لهذا المشترك');
+ printDoc(`<div class="c">${head()}<b>سند قبض</b>${rows([['البيان',o.type],['المشترك',o.name],['رقم العداد',o.m],['المبلغ',o.amount+(o.ccy==='SAR'?' ر.س':' ر.ي')],['المتبقي ر.ي',o.left??o.bal],['التاريخ',o.date]])}<p>توقيع المستلم: ..........</p></div>`,'سند قبض')}
+async function sewJoin(){if(deny('sub'))return;const x=db.subs[$('sm').value];if(!x)return toast('اختر المشترك');if(!await ask(x.sewer?'إيقاف اشتراك الصحي؟':'تسجيل في الصرف الصحي؟'))return;x.sewer=!x.sewer;x.sbal=x.sbal||0;op(x.sewer?'اشتراك صحي':'إيقاف صحي',x,0,{bal:x.sbal})}
+async function sewBill(){if(deny('bill'))return;const mo=$('smonth').value,f=Number(db.set.sewFee);if(!(f>0))return toast('حدد رسوم الصحي من التسعير');
+ const list=Object.values(db.subs).filter(x=>x.sewer&&!(x.smonths||[]).includes(mo));if(!mo||!list.length)return toast('لا توجد فواتير جديدة لهذا الشهر');
+ if(!await ask(`إصدار ${list.length} فاتورة صحي بقيمة ${f}؟`))return;
+ list.forEach(x=>{x.sbal=r2(x.sbal+f);x.smonths=[...(x.smonths||[]),mo];op('فاتورة صحي',x,f,{month:mo,bal:x.sbal})});toast('تم الإصدار')}
+async function sewPay(){if(deny('pay'))return;const x=db.subs[$('sm').value],a=num($('spay').value);if(!x||!(a>0))return toast('اختر المشترك وأدخل المبلغ');if(!await ask(`سداد صحي ${a} من ${x.name}؟`))return;x.sbal=r2((x.sbal||0)-a);$('spay').value='';op('سداد صحي',x,a,{ccy:'YER',bal:x.sbal});toast('تم السداد');offer(x.m,receiptMsg(x,a,'YER',true))}
+function report(){const t=$('rtype').value,mo=$('rmonth').value,all=Object.values(db.subs);let h,d,total='';
+ const d0=o=>{const x=new Date(+o.id.split('-')[0]);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
+ if(t==='late'){h=['العداد','الاسم','المنطقة','المياه','الصحي'];d=all.filter(x=>x.bal>0||x.sbal>0).map(x=>[x.m,x.name,x.area,x.bal,x.sbal||0]);total=`مياه ${r2(d.reduce((n,r)=>n+Math.max(r[3],0),0))} — صحي ${r2(d.reduce((n,r)=>n+Math.max(r[4],0),0))}`}
+ else if(t==='subs'){h=['العداد','الاسم','المنطقة','الهاتف'];d=all.map(x=>[x.m,x.name,x.area,x.phone]);total=d.length+' مشترك'}
+ else{const f={bills:o=>o.type.startsWith('قراءة'),paid:o=>o.type.startsWith('سداد'),spent:o=>o.type.startsWith('صرف'),sew:o=>o.type.includes('صحي')}[t];
+  const l=db.ops.filter(o=>f(o)&&(!mo||(o.month||d0(o))===mo));h=['التاريخ','العملية','الاسم','المبلغ','العملة'];d=l.map(o=>[o.date.slice(0,10),o.type,o.name,o.amount,o.ccy==='SAR'?'ر.س':'ر.ي']);
+  if(t!=='sew')total=['YER','SAR'].map(c=>`${c==='SAR'?'سعودي':'يمني'}: ${r2(l.filter(o=>(o.ccy||'YER')===c).reduce((n,o)=>n+o.amount,0))}`).join(' — ')}
+ $('rout').innerHTML=`<b>${$('rtype').selectedOptions[0].text} ${mo}</b><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${d.map(r=>`<tr>${r.map(c=>`<td>${esc(c??'')}</td>`).join('')}</tr>`).join('')}</table><p>${total}</p>`}
+function printReport(){report();printDoc(head()+$('rout').innerHTML,'تقرير')}
+function render(){accounts();report();
+ for(const id of ['pm','sm']){const v=$(id).value;$(id).innerHTML='<option value="">اختر المشترك</option>'+Object.values(db.subs).map(x=>`<option value="${esc(x.m)}">${esc(x.m)} - ${esc(x.name)}</option>`).join('');$(id).value=v}
+ const x=db.subs[$('sm').value];$('sinfo').textContent=x?(x.sewer?'مشترك في الصحي':'غير مشترك')+' — الرصيد '+(x.sbal||0):'';
  const all=Object.values(db.subs),wait=db.ops.filter(o=>!o.synced).length;
  $('state').textContent=wait?`بانتظار الرفع: ${wait}`:'لا توجد بيانات بانتظار الرفع';
- $('stats').innerHTML=`عدد المشتركين: <b>${all.length}</b><br>إجمالي المتأخرات: <b class="due">${r2(all.reduce((t,s)=>t+Math.max(s.bal,0),0))}</b>`;
+ $('stats').innerHTML=`<div>المشتركون<b>${all.length}</b></div><div>المتأخرات<b class="due">${r2(all.reduce((t,s)=>t+Math.max(s.bal,0),0))}</b></div>`;
  $('log').innerHTML=db.ops.slice(-15).reverse().map(o=>`<div class="box">${o.type}: ${esc(o.name)} — ${o.amount||''}<br><small>${o.date} ${o.synced?'✓ مرفوعة':'⏳ لم ترفع'}</small></div>`).join('');
  const sel=$('rm').value;
  $('rm').innerHTML='<option value="">اختر</option>'+all.map(s=>`<option value="${esc(s.m)}">${esc(s.m)} - ${esc(s.name)}</option>`).join('');
  $('rm').value=sel;preview();
  const q=txt($('q').value);
- $('list').innerHTML=all.filter(s=>(s.m+' '+s.name).includes(q)).map(s=>`<div class="box"><b>${esc(s.name)}</b> (${esc(s.m)})<br><span class="meter">${s.last}</span> <span class="due">المطلوب ${s.bal}</span><br><button data-m="${esc(s.m)}" onclick="send(this.dataset.m)">إرسال واتساب</button></div>`).join('')||'<p>أضف أول مشترك من النموذج أعلاه.</p>';
+ $('list').innerHTML=all.filter(s=>[s.m,s.name,s.phone,s.area].join(' ').includes(q)).map(s=>`<div class="box"><b>${esc(s.name)}</b> (${esc(s.m)})<br><span class="meter">${s.last}</span> <span class="due">المطلوب ${s.bal}</span><br><button data-m="${esc(s.m)}" onclick="send(this.dataset.m)">إرسال واتساب</button></div>`).join('')||'<p>أضف أول مشترك من النموذج أعلاه.</p>';
 }
 async function call(body){const res=await fetch(db.set.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:db.set.key,sheet:db.set.sheet,account:db.set.account,...body})});
  const j=await res.json();if(!j.ok)throw Error(j.error);return j}
@@ -117,12 +259,22 @@ let busy=false;
 async function sync(){
  const ops=db.ops.filter(o=>!o.synced);
  if(busy||!db.set.url||!ops.length)return;busy=true;
- try{await call({ops,subs:[...new Set(ops.map(o=>o.m))].map(m=>db.subs[m])});ops.forEach(o=>o.synced=true);save();busy=false;render();sync()}
+ try{await call({ops,subs:[...new Set(ops.map(o=>o.m))].map(m=>db.subs[m]).filter(Boolean)});ops.forEach(o=>o.synced=true);save();busy=false;render();sync()}
  catch(e){busy=false;render();$('state').textContent+=' — تعذر الرفع: '+e.message}
 }
-const F=['url','sheet','account','key','price','fee'];
-function saveSet(){F.forEach(f=>db.set[f]=f==='price'||f==='fee'?num($(f).value)||0:$(f).value.trim());save();alert('تم الحفظ');sync()}
-async function test(){saveSet();try{await call({ops:[],subs:[]});alert('الاتصال ناجح')}catch(e){alert('فشل الاتصال: '+e.message)}}
+const F=['b1','b2','b3','wa','mfee','address','accountant','openY','openS','cut','sewPrice','paper','copies','sewFee','pname','manager','phone','areas','url','sheet','account','key','price','fee','newFee','subFee'];
+function saveSet(){if(deny('set'))return;F.forEach(f=>db.set[f]=['price','fee','newFee','subFee','sewFee','sewPrice','openY','openS','cut','mfee'].includes(f)?num($(f).value)||0:$(f).value.trim());save();project();toast('تم الحفظ');sync()}
+function syncNow(){if(!db.set.url)return toast('أدخل رابط الربط من الإعدادات أولاً');if(!db.ops.some(o=>!o.synced))return toast('كل البيانات مرفوعة');toast('جاري الرفع');sync()}
+async function test(){saveSet();try{await call({ops:[],subs:[]});toast('الاتصال ناجح')}catch(e){toast('فشل الاتصال: '+e.message)}}
+db.set.paper=db.set.paper||'A4';db.set.copies=db.set.copies||'2';db.set.pname=db.set.pname||'مشروع مياه حجل سلمون وباصفاء';
+db.set.cut=db.set.cut||2;$('bmonth').value=new Date().toISOString().slice(0,7);$('qy').value=new Date().getFullYear();$('qn').value=Math.ceil((new Date().getMonth()+1)/3);
+for(const [k,v] of Object.entries({b1:'254212572',b2:'001122334455',b3:'3042762767',wa:'780758774'}))db.set[k]??=v;
+if(!db.set.price)db.set.price=300;$('mnt').value=db.set.mfee||'';
+$('month').value=new Date().toISOString().slice(0,7);
 F.forEach(f=>$(f).value=db.set[f]??'');
+db.set.pname=db.set.pname||'مشروع مياه حجل سلمون وباصفاء';db.set.areas=db.set.areas||'حجل سلمون،باصفاء،بامطاحن،حدث،الكورة';$('pname').value=db.set.pname;$('areas').value=db.set.areas;
+$('ur').innerHTML=Object.keys(ROLES).map(r=>`<option>${r}</option>`).join('');
+document.querySelectorAll('#ptabs button').forEach(b=>b.onclick=()=>pane(b.dataset.p));pane('pj');project();users();perms();
+if(db.users.length){$('lu').innerHTML=db.users.map((u,i)=>`<option value="${i}">${esc(u.name)}</option>`).join('');$('login').hidden=false}
 addEventListener('online',sync);setInterval(sync,30000);render();sync();
 </script></body></html>
