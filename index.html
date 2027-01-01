@@ -596,9 +596,10 @@ async function restoreText(t){let d;try{d=JSON.parse(t)}catch(e){}
  if(!local()){try{localStorage['water_bak_'+Date.now()]=json()}catch(e){return toast('تعذر حفظ البيانات الحالية، أُلغيت الاستعادة')}}
  d.set.webUrl||=S.webUrl;d.set.webKey||=S.webKey;localStorage.water=JSON.stringify(d);location.reload()}
 const run=(id,f)=>$(id).onclick=async()=>{if(deny('set'))return;try{await f()}catch(e){toast('فشلت العملية: '+e.message)}};
-run('b_loc',()=>toast(local()?'حُفظت في التنزيلات/HajalBackup':'تعذر الحفظ، استخدم التطبيق المبني الجديد'));
+const old='التطبيق المثبت لا يحوي هذه الخاصية: ارفع build.yml الأخير وأعد البناء';
+run('b_loc',()=>{if(!window.Printer||!Printer.backup)return toast(old);const r=Printer.backup(file(),json());if(r==='ok'){db.lastLocal=day();save()}toast(r==='ok'?'حُفظت في التنزيلات/HajalBackup':r)});
 run('b_up',async()=>{await cloud();toast('رُفعت النسخة إلى درايف')});
-run('b_share',()=>{if(!window.Printer||!Printer.share||Printer.share(file(),json())!=='ok')toast('المشاركة تحتاج التطبيق المبني الجديد')});
+run('b_share',()=>{if(!window.Printer||!Printer.share)return toast(old);const r=Printer.share(file(),json());if(r!=='ok')toast(r)});
 run('b_down',async()=>restoreText((await call({action:'restore'})).data));
 $('b_file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f&&!deny('set'))restoreText(await f.text())};
 let busy=false;async function daily(){if(busy||!Object.keys(db.subs).length)return;busy=true;
@@ -676,5 +677,92 @@ $('r_edit').onclick=()=>{if(deny('bill'))return;list();$('rt').showModal()};$('r
 const rd=render;window.render=()=>{const keepM=$('rm').value;rd();if(keepM)$('rm').value=keepM;
  const l=$('list');[...l.children].filter(d=>d.querySelector('[data-m]')).sort((a,b)=>byCode(a.querySelector('[data-m]').dataset.m,b.querySelector('[data-m]').dataset.m)).forEach(d=>l.append(d))};
 render();if(+S.routeOn)unread(0)})();
+</script>
+<script>
+(()=>{const S=db.set,LN='════════════════════';
+S.footBill??='1';S.footCut??='1';
+S.payText??=` الرجاء استخدام إحدى طرق الدفع التالية:
+❖ بنك امجاد حساب الفواتير   ◀ 【001122334455】
+❖ شركة العمقي              ◀ 【254212572】
+❖ بنك الكريمي              ◀ 【3042762767】
+❖ حسين البيضاني            ◀ 【2318847】
+❖ خدمة حاسب كريمي          ◀ 【1380177】
+❖ تطبيق باديان للشحن الفوري  ◀ 【11008】
+❖ --------------------     ◀ 【-------------------】
+❖ كل الحسابات بإسم :-      ◀ 【فيصل خالد علي بابريش 】
+❖ للتواصل عبر الواتساب     ◀ 【780758774】
+
+${LN}
+❖ مشروع مياه حجل سلمون وباصفاء ❖
+${LN}`;
+const f=v=>r2(v).toLocaleString('en-US').replace(/,/g,'٬'),two=v=>String(v).padStart(2,'0');
+function stText(m){const s=db.subs[m],y=($('month').value||new Date().toISOString()).slice(0,4),due=Array(12).fill(0),paid=Array(12).fill(0);let end=0,lastBill='',since=0;
+ for(const o of db.ops){if(o.m!==m)continue;
+  if(o.snap){lastBill=o.month;since=0;if(o.month.startsWith(y)){const k=+o.month.slice(5)-1;due[k]+=o.snap.amount;end=Math.max(end,k+1)}}
+  else if(o.type.startsWith('سداد')){since+=o.amount;const p=per(o);if(!/^سداد (صحي|صيانة)/.test(o.type)&&p.startsWith(y)){const k=+p.slice(5)-1;paid[k]+=o.amount;end=Math.max(end,k+1)}}}
+ const sumA=a=>a.reduce((t,v)=>t+v,0),extra=(+S.sepMtB?0:s.mbal||0)+(+S.sepSewB?0:s.sbal||0),prev=(s.bal||0)-sumA(due)+sumA(paid),rest=(s.bal||0)+extra;
+ let last=`آخر مبلغ مدفوع: ${since?f(since)+' ريال':'لا يوجد'}`;
+ if(!since&&lastBill&&s.bal>0){const [by,bm]=lastBill.split('-').map(Number),d=new Date(by,bm,+S.cday||1),n=Math.ceil((d-new Date())/864e5);
+  last=`آخر مبلغ مدفوع: لم يتم الدفع لذا سيتم القطع${n>0?` بعد ${n} يوم`:''} بتاريخ ${two(d.getDate())}/${two(d.getMonth()+1)}/${d.getFullYear()}`}
+ return[`المشترك: ${s.name}`,`مبلغ من العام السابق: ${f(prev)} ريال`,...MONTHS.slice(0,end).flatMap((n,k)=>[`مستحق شهر ${k+1} ${n}: ${due[k]?f(due[k])+' ريال':''}`,`تسديد شهر ${k+1} ${n}: ${paid[k]?f(paid[k])+' ريال':''}`]),'============================',`*${last}*`,`*رسوم إضافية: ${f(extra)} ريال*`,`*المبلغ المتبقي عليكم: ${f(rest)} ريال*`,'===========================',S.payText].join('\n')}
+const footer=t=>{const old=foot();return old&&t.includes(old)?t.replace(old,S.payText):t+'\n'+S.payText};
+const bm=billMsg;window.billMsg=x=>+S.footBill?footer(bm(x)):bm(x);
+const of0=offer;window.offer=(m,t)=>of0(m,+S.footCut&&t.startsWith('*_إشعار قطع')?footer(t):t);
+const gear=$('gear').onclick;$('gear').onclick=()=>{gear();if(document.querySelector('section.on').id!=='bills'||!$('cfg').open)return;
+ const yn=(k,t)=>`<label>${t}<select data-k="${k}"><option value="1">نعم</option><option value="0"${+S[k]?'':' selected'}>لا</option></select></label>`;
+ $('cb').insertAdjacentHTML('beforeend',yn('footBill','تذييل الفاتورة المرسلة بطرق الدفع')+yn('footCut','تذييل إشعار القطع بطرق الدفع')+`<label>نص طرق الدفع<textarea data-k="payText" rows="8" style="width:100%">${esc(S.payText)}</textarea></label>`)};
+document.body.insertAdjacentHTML('beforeend','<dialog id="st" style="max-height:85vh;width:95%"><textarea id="stx" rows="16" style="width:100%"></textarea><button id="st1">إرسال نصي</button> <button id="st2">إرسال صورة</button> <button class="alt" id="st3">طباعة / PDF</button> <button class="alt" id="st4">إغلاق</button></dialog>');
+let cur;const open=m=>{cur=m;$('stx').value=stText(m);$('st').showModal()};
+const image=()=>{const l=$('stx').value.replace(/\*/g,'').split('\n'),c=document.createElement('canvas');c.width=900;c.height=60+l.length*46;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,900,c.height);x.fillStyle='#000';x.font='28px sans-serif';x.direction='rtl';x.textAlign='right';l.forEach((t,i)=>x.fillText(t,870,55+i*46,840));return c.toDataURL('image/png')};
+$('st1').onclick=()=>{$('st').close();offer(cur,$('stx').value)};
+$('st2').onclick=()=>{if(!window.Printer||!Printer.img)return toast('إرسال الصورة يحتاج بناء التطبيق بملف build.yml الأخير');const r=Printer.img('statement.png',image().split(',')[1]);if(r!=='ok')toast(r)};
+$('st3').onclick=()=>printDoc(`<img src="${image()}" style="width:100%">`,'كشف حساب');$('st4').onclick=()=>$('st').close();
+const rd=render;window.render=()=>{rd();$('list').querySelectorAll('.box').forEach(d=>{const t=d.querySelector('[data-m]');if(!t||d.dataset.c)return;const m=t.dataset.m,s=db.subs[m];d.dataset.c=1;
+ const more=document.createElement('div');more.hidden=true;more.append(...d.childNodes);
+ const a=document.createElement('div'),b=document.createElement('div');a.style.cssText=b.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between';
+ a.innerHTML=`<b>${esc(s.name)}</b><span class="due">${f((s.bal||0)+(s.mbal||0)+(s.sbal||0))} ريال</span><small>الكود ${esc(m)}</small><small>آخر قراءة ${s.last??0}</small>`;
+ [['⚙️ الإعدادات',()=>subCfg(m)],['إرسال',()=>offer(m,billMsg(s))],['كشف الحساب',()=>open(m)],['المزيد',()=>more.hidden=!more.hidden]].forEach(([n,fn])=>{const e=document.createElement('button');e.textContent=n;e.style.cssText='flex:1;padding:6px';e.onclick=fn;b.append(e)});
+ d.append(a,b,more)})};
+// صرفيات الصرف الصحي
+const isX=o=>o.type.startsWith('صرف صحي');for(const k in PICK){const g=PICK[k][1];PICK[k][1]=o=>g(o)&&!(+S.sepSew&&isX(o))}
+const acc=$('acc').querySelector('.sub'),btn=document.createElement('button'),p=document.createElement('div'),now=$('month').value;btn.textContent='صرفيات الصحي';p.hidden=true;
+p.innerHTML=`<div class="box"><h3>سند صرف صحي</h3><input id="xw" placeholder="البيان والمستفيد"><input id="xa" inputmode="decimal" placeholder="المبلغ بالريال اليمني"><button id="xs">حفظ</button></div><div class="box"><label>من شهر<input type="month" id="xf" value="${now}"></label><label>إلى شهر<input type="month" id="xt" value="${now}"></label><button id="xp">طباعة الكشف</button><div id="xo"></div></div>`;
+acc.append(btn);$('acc').append(p);
+function draw(){const a=$('xf').value,z=$('xt').value,l=db.ops.filter(o=>(o.ccy||'YER')==='YER'&&(o.type.startsWith('سداد صحي')||isX(o))),sg=o=>isX(o)?-o.amount:o.amount,add=x=>r2(x.reduce((t,o)=>t+sg(o),0)),
+ r=l.filter(o=>per(o)>=a&&per(o)<=z),open=add(l.filter(o=>per(o)<a)),tb=x=>`<table><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th></tr>${x.map(o=>`<tr><td>${o.date.slice(0,10)}</td><td>${esc(o.name)}</td><td>${f(o.amount)}</td></tr>`).join('')}</table>`,inc=r.filter(o=>!isX(o)),out=r.filter(isX);
+ $('xo').innerHTML=`<h3>كشف حساب الصرف الصحي ${a} — ${z}</h3><p>رصيد سابق: ${f(open)}</p><h4>الإيرادات: ${f(add(inc))}</h4>${tb(inc)}<h4>الصرفيات: ${f(-add(out))}</h4>${tb(out)}<p><b>الرصيد: ${f(open+add(r))} ريال</b></p>`}
+btn.onclick=()=>{[...$('acc').children].slice(1).forEach(x=>x.hidden=x!==p);[...acc.children].forEach(x=>x.classList.toggle('on',x===btn));draw()};
+$('xf').onchange=$('xt').onchange=draw;$('xp').onclick=()=>{draw();pr('',$('xo').innerHTML,'كشف الصرف الصحي')};
+$('xs').onclick=async()=>{if(deny('spend'))return;const v=num($('xa').value),w=$('xw').value.trim();if(!(v>0)||!w)return toast('أدخل المبلغ والبيان');if(!await ask(`صرف ${v} ر.ي من الصحي؟`))return;
+ db.vc=(db.vc||0)+1;$('xa').value=$('xw').value='';op(`صرف صحي (ر.ي) سند ${db.vc}`,{m:'',name:w,last:'',bal:''},v,{ccy:'YER'});draw()};
+const rd2=render;window.render=()=>{rd2();btn.style.display=+S.sewOn?'':'none'};render()})();
+</script>
+<script>
+(()=>{const box=$('rm').closest('.box'),rbox=$('r_send').closest('.box'),lab=i=>$(i).closest('label');
+const old=document.createElement('div');old.hidden=true;old.append(...box.childNodes);
+const q=document.createElement('input'),hits=document.createElement('div'),card=document.createElement('div');q.type='search';q.placeholder='🔍 اكتب اسم المشترك أو رقم العداد';
+const pick=sel=>old.querySelector(sel);
+const prev=pick('#prev').parentElement,save_=pick('[onclick="saveRead()"]'),print_=pick('[onclick="printBill()"]'),parts=[lab2('nmc'),pick('#nmb'),pick('#cur').closest('label'),pick('#mnt').closest('label'),pick('#rnote').closest('label'),pick('#calc'),save_,print_];
+function lab2(id){return pick('#'+id).closest('label')}
+const month=pick('#month').closest('label'),head=document.createElement('h3'),sub=document.createElement('small');
+card.append(head,sub,prev,...parts);box.append(q,hits,$('r_card'),card,old);card.hidden=true;$('r_info').hidden=true;
+const tn=[...lab('cur').childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(tn)tn.textContent='القراءة الجديدة';
+save_.textContent='حفظ وإرسال';save_.style.width='100%';
+function show(){const m=$('rm').value,s=db.subs[m];card.hidden=!s;if(!s)return;head.textContent=s.name;
+ sub.textContent=`العداد ${m} — شهر ${$('month').value}${(s.months||[]).includes($('month').value)?' ✅ صدرت فاتورته':''}`}
+const pv=preview;window.preview=()=>{pv();show()};
+const clear=()=>{$('cur').value=$('oth').value=$('mnt').value=$('oldl').value=$('newf').value='';$('rnote').value=db.set.d_note||'';$('nmc').checked=false;$('nmb').hidden=true};
+q.oninput=()=>{const t=txt(q.value.trim());hits.innerHTML='';if(!t)return;
+ Object.values(db.subs).filter(s=>s.status!=='موقف'&&txt(s.name+' '+s.m).includes(t)).slice(0,8).forEach(s=>{const b=document.createElement('button');b.className='alt';b.style.cssText='width:100%;margin:2px 0';b.textContent=`${s.name} — ${s.m}`;
+  b.onclick=()=>{clear();$('rm').value=s.m;q.value='';hits.innerHTML='';preview();$('cur').focus()};hits.append(b)});
+ if(!hits.children.length)hits.textContent='لا يوجد مشترك مطابق'};
+const sr=saveRead;window.saveRead=async()=>{const m=$('rm').value,has=()=>(db.subs[m]?.months||[]).includes($('month').value),was=has();$('oth').value='';await sr();
+ if(!was&&has()&&!+db.set.routeOn){$('rm').value='';preview();q.value=''}};
+$('month').addEventListener('change',show);
+document.body.insertAdjacentHTML('beforeend','<dialog id="rs" style="white-space:normal;max-height:85vh"><h3>إعدادات القراءة</h3><div id="rsb"></div><button class="alt" id="rsa">إعدادات الفواتير وطرق الدفع</button> <button id="rsx">تم</button></dialog>');
+$('rsb').append(month,lab('r_send'),lab('r_on'),$('r_edit'));rbox.remove();
+const g=$('gear').onclick;$('gear').onclick=()=>{if(box.offsetParent&&document.querySelector('section.on').id==='bills'){if(!deny('bill'))$('rs').showModal()}else g()};
+$('rsx').onclick=()=>$('rs').close();$('rsa').onclick=()=>{$('rs').close();g()};
+$('rm').value='';preview();if(+db.set.routeOn)$('r_un').onclick()})();
 </script>
 </body></html>
