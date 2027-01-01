@@ -765,4 +765,19 @@ const g=$('gear').onclick;$('gear').onclick=()=>{if(box.offsetParent&&document.q
 $('rsx').onclick=()=>$('rs').close();$('rsa').onclick=()=>{$('rs').close();g()};
 $('rm').value='';preview();if(+db.set.routeOn)$('r_un').onclick()})();
 </script>
+<script>
+(()=>{const S=db.set,L='============================';S.barrelL??=200;S.perP??=10;
+const notice=(m,cut)=>{const s=db.subs[m],bills=db.ops.filter(o=>o.m===m&&o.snap).sort((a,b)=>b.month.localeCompare(a.month)),b=bills[0];
+ const extra=r2((+S.sepMtB?0:s.mbal||0)+(+S.sepSewB?0:s.sbal||0)),water=r2(s.bal||0),total=r2(water+extra);
+ let since=0;for(const o of [...db.ops].reverse()){if(o.m!==m)continue;if(o.snap)break;if(o.type.startsWith('سداد'))since+=o.amount}
+ const paid=r2(since||b?.snap.paidLast||0),late=r2(water-(b?b.snap.amount:0));
+ let last=paid?paid:'لا يوجد';
+ if(!paid&&total>0&&(cut||late>0)){let when='اليوم';if(b){const [y,mo]=b.month.split('-').map(Number),d=new Date(y,mo,+S.cday||1);if(d>new Date())when=`بتاريخ ${d.toLocaleDateString('en-GB')}`}last=`لم يتم الدفع لذا سيتم القطع ${when}`}
+ let rem=water,first='';for(const o of bills){if(rem<=0)break;first=+o.month.slice(5);rem=r2(rem-o.snap.amount)}if(rem>0)first='رصيد سابق';
+ const bar=b?Math.round(b.snap.use*1000/(+S.barrelL||200)):0,ppl=Math.round(bar/(+S.perP||10));
+ return[L,...(cut?['*إشعار قطع خدمة المياه*']:[]),...(b?[`فاتورة: شهر ${+b.month.slice(5)} (${MONTHS[+b.month.slice(5)-1]})`]:[]),`المشترك: ${s.name}`,`آخر مبلغ مدفوع: ${last}`,`أول شهر متأخرات: ${first||'لا يوجد'}`,`مبلغ الإستهلاك: ${water}`,...(extra?[`رسوم إضافية: ${extra}`]:[]),`*المبلغ المطلوب: ${total}*`,...(bar?[`لقد استهلكت هذا الشهر (${bar}) برميل${ppl?` يكفي لـ ${ppl} شخص`:''}`]:[]),...(cut?['نرجو سرعة السداد لتجنب قطع الخدمة.']:[b?.snap.note,S.note,S.adminWarn].filter(Boolean)),L,S.pname,...(+(cut?S.footCut:S.footBill)?['',S.payText]:[])].join('\n')};
+window.billMsg=x=>notice(x.m);
+const of0=offer;window.offer=(m,t)=>of0(m,t.startsWith('*_إشعار قطع')?notice(m,true):t.split('\n').filter(l=>!/^\*?(رقم )?العداد\s*:/.test(l)).join('\n'));
+const g=$('gear').onclick;$('gear').onclick=()=>{g();if(document.querySelector('section.on').id==='bills'&&$('cfg').open)$('cb').insertAdjacentHTML('beforeend',`<label>سعة البرميل (لتر)<input data-k="barrelL" value="${esc(S.barrelL)}"></label><label>براميل الشخص في الشهر<input data-k="perP" value="${esc(S.perP)}"></label>`)}})();
+</script>
 </body></html>
