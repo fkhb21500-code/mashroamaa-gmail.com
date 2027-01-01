@@ -80,7 +80,7 @@ function ask(t){return new Promise(ok=>{$('dmsg').textContent=t;$('dlg').showMod
 const ROLES={'مدير النظام':'bill pay sub spend set','إدارة المشروع':'sub spend','المحاسب':'bill pay sub spend','المحصل':'pay','قارئ العدادات':'bill','مسؤول الصيانة':'spend'};
 const TABS={read:['bill'],col:['pay'],sew:['bill','pay','sub'],rep:['sub','spend'],subs:['sub'],acc:['spend'],set:['set']};
 let me=null;db.users=db.users||[];
-const can=p=>!db.users.length||!!me&&ROLES[me.role].split(' ').includes(p);
+const can=p=>!db.users.length||!!me&&(me.perms||ROLES[me.role].split(' ')).includes(p);
 const deny=p=>{if(can(p))return false;toast('ليست لديك صلاحية');return true};
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 function perms(){for(const [t,p] of Object.entries(TABS))document.querySelectorAll(`[onclick="tab('${t}',this)"],[onclick="tab('${t}')"]`).forEach(e=>e.hidden=!p.some(can));$('out').hidden=!me}
@@ -279,7 +279,7 @@ $('ur').innerHTML=Object.keys(ROLES).map(r=>`<option>${r}</option>`).join('');
 document.querySelectorAll('#ptabs button').forEach(b=>b.onclick=()=>pane(b.dataset.p));pane('pj');project();users();perms();
 if(db.users.length){$('lu').innerHTML=db.users.map((u,i)=>`<option value="${i}">${esc(u.name)}</option>`).join('');$('login').hidden=false}
 addEventListener('online',sync);setInterval(sync,30000);render();sync();
-</script><script>const isSew=o=>o.type.startsWith('سداد صحي')||(o.type.startsWith('صرف')&&o.name.startsWith('الصرف الصحي')),inProj=o=>!(db.set.sepSew&&isSew(o));</script>
+</script><script>const isSew=o=>o.type.startsWith('سداد صحي')||(o.type.startsWith('صرف')&&o.name.startsWith('الصرف الصحي')),inProj=o=>!(db.set.sepSew&&isSew(o))&&!(db.set.sepMtC&&o.type.startsWith('سداد صيانة'));</script>
 <script>
 const nm=v=>Math.round(v||0).toLocaleString('en'),PD=o=>o.month||per(o),is=(o,p)=>o.type.startsWith(p),tot=l=>r2(l.reduce((t,o)=>t+o.amount,0));
 const pr=(css,b,n)=>window.Printer?Printer.print(`<html dir="rtl"><head><meta charset="utf-8"><style>@page{size:A4;margin:5mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact}body{margin:0;font-family:sans-serif}table{width:100%;border-collapse:collapse;text-align:center}td,th{border:1px solid;padding:3px}${css}</style></head><body>${b}</body></html>`,n):toast('الطباعة تعمل داخل التطبيق المبني');
@@ -290,7 +290,7 @@ const period=id=>`<div class="box"><label>السنة<input id="${id}y" inputmode
 const months=(y,p)=>(p[0]==='m'?[+p.slice(1)]:[1,2,3].map(i=>(p[1]-1)*3+i)).map(m=>y+'-'+String(m).padStart(2,'0'));
 const PICK={w:['ورقة الإيرادات للطباعة',o=>is(o,'سداد')&&!is(o,'سداد صحي')],x:['صرفيات المشروع',o=>is(o,'صرف')],i:['الإيرادات الأخرى',o=>is(o,'إيراد')],s:['إيرادات الصرف الصحي',o=>is(o,'سداد صحي')]};
 const upto=s=>{const k=overdue(s),l=lastOp(s.m,o=>o.snap);if(!l)return'-';const d=new Date(l.month+'-01');d.setMonth(d.getMonth()-k);return d.getFullYear()<new Date().getFullYear()?d.getFullYear():d.getMonth()+1};
-function led(k,print){const y=$(k+'y').value,p=$(k+'p').value,ms=months(y,p),[t,f]=PICK[k],l=db.ops.filter(o=>f(o)&&(o.ccy||'YER')==='YER'&&ms.includes(per(o)));
+function led(k,print){const y=$(k+'y').value,p=$(k+'p').value,ms=months(y,p),[t,f]=PICK[k],l=db.ops.filter(o=>f(o)&&(k!=='w'||inProj(o))&&(o.ccy||'YER')==='YER'&&ms.includes(per(o)));
  const rec=k==='w'||k==='s',no=o=>(o.type.match(/سند (\d+)/)||[])[1]||'';
  const h=rec?['رقم السند','اسم المشترك','المبلغ المدفوع','المبلغ المتبقي','محاسب حتى']:['الرقم','المبلغ','التفاصيل','ملاحظات'];
  const rows=l.map((o,i)=>rec?[no(o),o.name,nm(o.amount),nm(o.left??o.bal),k==='w'&&db.subs[o.m]?upto(db.subs[o.m]):'']:[i+1,nm(o.amount),o.name,(o.type.split('|')[1]||'').trim()]);
@@ -350,9 +350,9 @@ $('assets').insertAdjacentHTML('beforeend','<div class="box"><button onclick="pr
 const D={curm:11,cday:5,mincut:5000,cend:25,cut:2,rc:850,minold:3000,pmail:'mashroamaa@gmail.com',pwa:'967780758774',phone:'780758774',rcode:'21502150',lastrc:479,litre:70,notes:1,warn:1,note:'',from:1,to:83,commit:75,lfile:32,pyear:2025,openY:0,factor:402};
 for(const k in D)if(S[k]===undefined||S[k]==='')S[k]=D[k];
 const G=[['curm','الشهر الحالي'],['cday','يوم القطع من كل شهر'],['mincut','أدنى مبلغ للقطع الشهري'],['cend','آخر يوم لفترة القطع'],['cut','مدة تأخير القطع (بالأشهر)'],['rc','آخر سند في الشهر السابق'],['minold','أدنى مبلغ للعام السابق'],['pmail','بريد مكتبة الطباعة'],['pwa','واتساب مكتبة الطباعة'],['pname','اسم المشروع'],['phone','رقم الجوال'],['b1','حساب العمقي'],['b2','أمجاد حساب الفواتير'],['b3','حساب الكريمي'],['rcode','رمز تقرير الإدارة'],['lastrc','آخر سند في العام السابق'],['litre','استهلاك الفرد اليومي (لتر)'],['notes','إضافة الملاحظات إلى الفواتير'],['note','نص الملاحظة'],['warn','إضافة تحذير القطع إلى الفواتير'],['from','طباعة الفواتير من'],['to','إلى'],['commit','الالتزام بالدفع %'],['lfile','آخر رقم ملف محاسبة للعام السابق'],['pyear','العام السابق'],['openY','رصيد المشروع من العام السابق'],['factor','معامل توليد رمز المشترك']];
-$('ptabs').insertAdjacentHTML('beforeend','<button data-p="sy">النظام</button>');
-$('set').insertAdjacentHTML('beforeend',`<div class="box pane" id="sy">${G.map(([k,t])=>k==='notes'||k==='warn'?`<label><input type="checkbox" id="y_${k}" style="width:auto;min-height:0"> ${t}</label>`:`<label>${t}<input id="y_${k}"></label>`).join('')}<button onclick="saveSys()">حفظ الإعدادات</button><button class="alt" onclick="printSys()">طباعة الإعدادات</button></div>`);
-document.querySelector('[data-p="sy"]').onclick=()=>{fill();pane('sy')};
+$('ptabs').insertAdjacentHTML('beforeend','<button data-p="sysp">النظام</button>');
+$('set').insertAdjacentHTML('beforeend',`<div class="box pane" id="sysp">${G.map(([k,t])=>k==='notes'||k==='warn'?`<label><input type="checkbox" id="y_${k}" style="width:auto;min-height:0"> ${t}</label>`:`<label>${t}<input id="y_${k}"></label>`).join('')}<button onclick="saveSys()">حفظ الإعدادات</button><button class="alt" onclick="printSys()">طباعة الإعدادات</button></div>`);
+document.querySelector('[data-p="sysp"]').onclick=()=>{fill();pane('sysp')};
 const txtK=['pmail','pwa','pname','phone','b1','b2','b3','rcode','note'];
 function fill(){G.forEach(([k])=>{const e=$('y_'+k);e.type==='checkbox'?e.checked=!!+S[k]:e.value=S[k]??''})}
 function apply(){db.rc=Math.max(db.rc||0,+S.rc||0);const m=(+S.pyear+1)+'-'+String(S.curm).padStart(2,'0');$('month').value=$('bmonth').value=m;$('c1').value=Math.min(S.cut,3)}
@@ -402,7 +402,7 @@ function chart(){const k=$('dk').value,y=$('dy').value;let d;
  $('chart').innerHTML=(pie?`<div style="width:180px;height:180px;margin:auto;border-radius:50%;background:conic-gradient(${d.map((a,i)=>`${C(i)} ${at/t*100}% ${(at+=a[1])/t*100}%`).join()})"></div>`:'')+d.map((a,i)=>a[1]?`<div><span style="color:${C(i)}">■</span> ${esc(a[0])}: <b>${nm(a[1])}</b>${pie?'':`<div style="height:10px;border-radius:5px;background:${C(i)};width:${a[1]/Math.max(...d.map(v=>v[1]))*100}%"></div>`}</div>`:'').join('')+`<p>الإجمالي: ${nm(t)}</p>`}
 $('dk').onchange=$('dt').onchange=$('dy').onchange=chart;
 // خيارات النظام
-H('sy',`<hr><label><input type="checkbox" id="o_on" style="width:auto;min-height:0"> تفعيل تبويب الصرف الصحي</label><label><input type="checkbox" id="o_sep" style="width:auto;min-height:0"> فصل حسابات الصرف الصحي عن المشروع</label><h3>إقفال وتصفير</h3><input id="opin" type="password" inputmode="numeric" placeholder="الرقم السري لمدير النظام"><button onclick="closeYear()">إقفال سنوي</button><button class="alt" onclick="wipe()">تصفير النظام</button>`);
+H('sysp',`<hr><label><input type="checkbox" id="o_on" style="width:auto;min-height:0"> تفعيل تبويب الصرف الصحي</label><label><input type="checkbox" id="o_sep" style="width:auto;min-height:0"> فصل حسابات الصرف الصحي عن المشروع</label><h3>إقفال وتصفير</h3><input id="opin" type="password" inputmode="numeric" placeholder="الرقم السري لمدير النظام"><button onclick="closeYear()">إقفال سنوي</button><button class="alt" onclick="wipe()">تصفير النظام</button>`);
 function toggles(){$('o_on').checked=!!S.sewOn;$('o_sep').checked=!!S.sepSew;document.querySelector(`nav [onclick*="'sew'"]`).style.display=S.sewOn?'':'none';sb.hidden=!S.sewOn;$('acc').querySelector('.sub').children[3].hidden=!S.sewOn}
 $('o_on').onchange=$('o_sep').onchange=e=>{if(deny('set'))return toggles();S.sewOn=+$('o_on').checked;S.sepSew=+$('o_sep').checked;save();toggles();render()};
 async function guard(text){if(!me||me.role!=='مدير النظام'){toast('سجّل الدخول كمدير النظام (أنشئ المستخدم من نافذة المستخدمون)');return false}
@@ -416,5 +416,56 @@ window.closeYear=async()=>{const y=+S.pyear+1;if(!await guard(`إقفال سنة
 const od=overdue;window.overdue=x=>{if(!x.carry)return od(x);let rem=x.bal,n=0;for(const o of [...db.ops].reverse())if(rem>0&&o.m===x.m&&o.snap){rem-=o.snap.amount;n++}return rem>0?n+x.carry:n};
 const rd=render;window.render=()=>{rd();chart();document.querySelectorAll('#list [data-m]').forEach(b=>{const m=b.dataset.m;b.parentNode.insertAdjacentHTML('beforeend',`<button class="alt" onclick="sendSt('${esc(m)}')">إرسال كشف حساب</button><button onclick="editSub('${esc(m)}')">تعديل</button>`)})};
 toggles();render();showAssets()})();
+</script>
+<script>
+(()=>{const S=db.set;S.sepSewB??=S.sepSew;S.sepMtB??=0;S.sepMtC??=0;
+S.owner??='فيصل خالد علي بابريش';
+S.pays??='حسين البيضاني|2318847\nخدمة حاسب كريمي|1380177\nتطبيق باديان للشحن الفوري|11008';
+const f=v=>Math.round(v||0).toLocaleString('en').replace(/,/g,'٬'),two=n=>String(n).padStart(2,'0'),T=o=>+o.id.split('-')[0],add=(id,h)=>$(id).insertAdjacentHTML('beforeend',h);
+// كشف الحساب الشهري
+window.statement=m=>{const s=db.subs[m],y=+S.pyear+1,sw=!+S.sepSewB&&S.sewOn,l=db.ops.filter(o=>o.m===m&&T(o)>(s.since||0)),D=Array(13).fill(0),P=Array(13).fill(0);let ex=0,last=0,lastPay=null,lastBill=null;
+ for(const o of l){if(o.snap&&o.month.startsWith(y+'-')){const k=+o.month.slice(5),mt=o.snap.mt||0;D[k]+=o.snap.amount-mt;ex+=mt;last=Math.max(last,k);lastBill=o;lastPay=null}
+  else if(sw&&o.type.startsWith('فاتورة صحي')&&o.month.startsWith(y+'-'))ex+=o.amount;
+  else if(o.type.startsWith('سداد')&&!o.type.startsWith('سداد صيانة')&&(sw||!o.type.startsWith('سداد صحي'))){const v=o.amount*(o.ccy==='SAR'?+(o.type.match(/صرف ([\d.]+)/)||[])[1]||0:1),d=new Date(T(o));lastPay=v;if(d.getFullYear()===y){P[d.getMonth()+1]+=v;last=Math.max(last,d.getMonth()+1)}}}
+ const rem=r2(s.bal+(sw?s.sbal||0:0)),prev=r2(rem-ex-D.reduce((a,b)=>a+b)+P.reduce((a,b)=>a+b)),rows=[];
+ for(let k=1;k<=last;k++)rows.push(`مستحق شهر ${k} ${MONTHS[k-1]}: ${D[k]?f(D[k])+' ريال':''}`,`تسديد شهر ${k} ${MONTHS[k-1]}: ${P[k]?f(P[k])+' ريال':''}`);
+ let lp=lastPay!==null?f(lastPay)+' ريال':'لم يتم الدفع';
+ if(lastPay===null&&lastBill&&rem>0){const d=new Date(lastBill.month+'-01');d.setMonth(d.getMonth()+1);lp=`لم يتم الدفع لذا سيتم القطع بعد ${S.cday} يوم بتاريخ ${two(S.cday)}/${two(d.getMonth()+1)}/${d.getFullYear()}`}
+ const acc=(n,v)=>v?`❖ ${n}  ◀ 【${v}】`:'';
+ return[`المشترك: ${s.name}`,`مبلغ من العام السابق: ${f(prev)} ريال`,...rows,'============================',`*آخر مبلغ مدفوع: ${lp}*`,`*رسوم إضافية: ${f(ex)} ريال*`,`*المبلغ المتبقي عليكم: ${f(rem)} ريال*`,'===========================',' الرجاء استخدام إحدى طرق الدفع التالية:',acc('بنك امجاد حساب الفواتير',S.b2),acc('شركة العمقي',S.b1),acc('بنك الكريمي',S.b3),...S.pays.split('\n').map(x=>{const[n,v]=x.split('|');return acc(n,v)}),acc('كل الحسابات بإسم :-',S.owner),acc('للتواصل عبر الواتساب',S.wa||S.phone),'','════════════════════',`❖ ${S.pname} ❖`,'════════════════════'].filter((x,i,a)=>x||a[i+1]==='════════════════════').join('\n')};
+window.sendSt=m=>offer(m,statement(m));
+// فصل الصيانة والصحي
+const b0=bill;window.bill=()=>{const b=b0();if(b&&+S.sepMtB){b.pmt=b.mt;b.amount=r2(b.amount-b.mt);b.mt=0}return b};
+const sr=saveRead;window.saveRead=async()=>{const b=bill(),n=db.ops.length,mo=$('month').value;await sr();if(db.ops.length>n&&b.pmt>0){b.s.mbal=r2((b.s.mbal||0)+b.pmt);op('فاتورة صيانة',b.s,b.pmt,{month:mo,bal:b.s.mbal})}};
+const bh=billHtml;const prevSep=()=>S.sepSew;window.billHtml=o=>{const k=S.sepSew;S.sepSew=S.sepSewB;try{return bh(o)}finally{S.sepSew=k}};
+add('bc','<div class="box" id="mtbox"><h3>تحصيل الصيانة (المشترك المحدد أعلاه)</h3><input id="mtpay" inputmode="decimal" placeholder="المبلغ"><button onclick="payMt()">سداد صيانة</button></div>');
+window.payMt=async()=>{if(deny('pay'))return;const s=db.subs[$('pm').value],a=num($('mtpay').value);if(!s||!(a>0))return toast('اختر المشترك وأدخل المبلغ');if(!await ask(`${s.name}\nرصيد الصيانة: ${s.mbal||0}\nسداد ${a}؟`))return;s.mbal=r2((s.mbal||0)-a);$('mtpay').value='';op('سداد صيانة',s,a,{ccy:'YER',bal:s.mbal});toast('تم السداد')};
+const C=[['sepSewB','فصل فوترة الصرف الصحي'],['sepMtB','فصل فوترة الصيانة'],['sepMtC','فصل تحصيل الصيانة عن حساب المشروع']];
+$('o_sep').parentNode.lastChild.textContent=' فصل تحصيل الصرف الصحي عن حساب المشروع';
+$('o_sep').parentNode.insertAdjacentHTML('afterend',C.map(([k,t])=>`<label><input type="checkbox" id="c_${k}" style="width:auto;min-height:0"> ${t}</label>`).join('')+`<label>اسم صاحب الحسابات<input id="c_owner"></label><label>طرق دفع إضافية (كل سطر: الاسم|الرقم)<textarea id="c_pays" rows="4"></textarea></label>`);
+const show=()=>{C.forEach(([k])=>$('c_'+k).checked=!!+S[k]);$('c_owner').value=S.owner;$('c_pays').value=S.pays;$('mtbox').hidden=!+S.sepMtB&&!Object.values(db.subs).some(s=>s.mbal>0)};
+[...C.map(c=>c[0]),'owner','pays'].forEach(k=>$('c_'+k).onchange=e=>{if(deny('set'))return show();S[k]=e.target.type==='checkbox'?+e.target.checked:e.target.value;if(k==='sepMtC'&&S.sepMtC)S.sepMtB=1;if(k==='sepMtB'&&!S.sepMtB)S.sepMtC=0;save();show();render()});
+// صلاحيات المستخدمين
+const P={bill:'القراءة وإصدار الفواتير',pay:'التحصيل',sub:'المشتركون والتقارير',spend:'المحاسبة والأصول',set:'الإعدادات'};
+$('ur').closest('label').insertAdjacentHTML('afterend','<p>الصلاحيات:</p>'+Object.entries(P).map(([k,t])=>`<label><input type="checkbox" id="pm_${k}" style="width:auto;min-height:0"> ${t}</label>`).join(''));
+const fill=()=>Object.keys(P).forEach(k=>$('pm_'+k).checked=ROLES[$('ur').value].split(' ').includes(k));$('ur').addEventListener('change',fill);fill();
+const au=addUser;window.addUser=async()=>{const n=$('un').value.trim(),sel=Object.keys(P).filter(k=>$('pm_'+k).checked);await au();if($('un').value)return;const u=db.users.find(u=>u.name===n);if(u){if(u.role==='مدير النظام')delete u.perms;else u.perms=sel;save();perms()}};
+// إعادة ضبط المصنع
+const w=document.querySelector('[onclick="wipe()"]');w.textContent='إعادة ضبط المصنع';w.insertAdjacentHTML('beforebegin','<select id="wm"><option value="bal">تصفير أرصدة العملاء فقط</option><option value="acc">تصفير حسابات العملاء (الأرصدة والفواتير والسداد)</option><option value="all">تصفير كل النظام من الصفر</option></select>');
+window.wipe=async()=>{const k=$('wm').value,label=$('wm').selectedOptions[0].text;
+ if(!me||me.role!=='مدير النظام')return toast('سجّل الدخول كمدير النظام أولاً');
+ if(me.pin!==await hash(me.name+':'+txt($('opin').value)))return toast('رمز الدخول غير صحيح');
+ if(S.url&&db.ops.some(o=>!o.synced))return toast('زامن البيانات أولاً');
+ if(!await ask(`تحذير: ${label}\nلا يمكن التراجع من داخل النظام. متابعة؟`))return;
+ try{localStorage['water_bak_'+Date.now()]=JSON.stringify(db)}catch(e){return toast('تعذر حفظ النسخة الاحتياطية، أُلغيت العملية')}
+ if(k==='all'){Object.assign(S,{openY:0,openS:0,lastrc:0,rc:0});db={subs:{},ops:[],users:db.users,set:S,noseed:1,rc:0}}
+ else{Object.values(db.subs).forEach(s=>{Object.assign(s,{bal:0,sbal:0,mbal:0,carry:0,since:Date.now()});if(k==='acc'){s.months=[];s.smonths=[];delete s.paid;delete s.paidDate}});if(k==='acc')db.ops=db.ops.filter(o=>!o.m)}
+ save();location.reload()};
+show();save()})();
+</script>
+<script>
+(()=>{const S=db.set,bh=billHtml;
+window.billHtml=o=>{const sw=S.sewOn&&!+S.sepSewB?(o.snap.stotal||0):0,mt=o.snap.mt||0;
+ return bh(o).replace(/رسوم أخرى [\d,.\-]+/,`صيانة: ${mt.toLocaleString('en')}<br>صرف صحي: ${sw.toLocaleString('en')}<br>أخرى: ${(o.snap.other||0).toLocaleString('en')}`)}})();
 </script>
 </body></html>
