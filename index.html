@@ -563,7 +563,7 @@ defaults();if(S.d_acc)pick(S.d_acc,btns[S.d_acc]);save();render()})();
 (()=>{const S=db.set;S.svc??='الرز|';let auto=null;
 const op0=op;window.op=(t,s,a,x)=>{if(/^(قراءة|سداد)/.test(t))auto=s.m;return op0(t,s,a,x)};
 const of0=offer;window.offer=(m,text)=>{const s=db.subs[m],hit=auto===m;auto=null;
- if(!(hit&&+S.autoSms)||s.send==='wa'||s.send==='none')return of0(m,text);
+ if(!(hit&&+S.autoSms)||(s.send||S.sendDef)==='wa'||s.send==='none')return of0(m,text);
  const due=r2((s.bal||0)+(s.sbal||0)+(s.mbal||0)),paid=/سند قبض/.test(text);
  const short=paid?`${S.pname}\n${s.name}: تم استلام ${s.paid} ريال. المتبقي ${due} ريال`:`${S.pname}\n${s.name}: قراءة ${s.last}، استهلاك ${s.use} م³. المطلوب ${due} ريال`;
  let p=txt(s.phone||'').replace(/\D/g,'').replace(/^00/,'');if(p.length===9&&p[0]==='7')p='967'+p;
@@ -628,5 +628,53 @@ $('ax_in').onclick=async()=>{if(deny('sub'))return;try{const j=await call({actio
   ['bal','mbal','sbal','last'].forEach((f,x)=>{if(n[x]!==null)s[f]=n[x]});if(s.sbal)s.sewer=true;db.subs[k]=s;
   db.ops.push({id:Date.now()+'-g'+i,type:'استيراد',m:k,name:s.name,date:new Date().toLocaleString('en-GB'),cur:s.last,amount:0,bal:s.bal,synced:false})});
  save();render();sync();toast('تم استيراد '+good.length)}catch(e){toast('فشل الاستيراد: '+e.message)}}})();
+</script>
+<script>
+(()=>{const bs=$('bills'),bar=bs.querySelector('.sub'),b=document.createElement('button'),d=document.createElement('div');d.hidden=true;
+d.innerHTML=`<div class="box"><label>الشهر<input id="t_m" type="month" value="${$('month').value}"></label><label>العرض<select id="t_v"><option value="m">تفاصيل الشهر</option><option value="y">استهلاك السنة كاملة</option></select></label><label>المنطقة<select id="t_a"></select></label><input id="t_q" type="search" placeholder="ابحث بالاسم أو رقم العداد"><button id="t_p">طباعة / PDF</button></div><div class="box" id="t_o" style="overflow-x:auto"></div>`;
+b.textContent='جدول القراءات';bar.append(b);bs.append(d);
+const row=(c,tag='td')=>'<tr>'+c.map(v=>`<${tag}>${v}</${tag}>`).join('')+'</tr>',table=(h,r)=>`<table>${row(h,'th')}${r.map(x=>row(x)).join('')}</table>`,add=a=>r2(a.reduce((t,v)=>t+(v||0),0));
+function draw(){const m=$('t_m').value||$('month').value,y=m.slice(0,4),year=$('t_v').value==='y',area=$('t_a').value,q=txt($('t_q').value);
+ const last={};db.ops.forEach(o=>{if(o.snap)last[o.m+'|'+o.month]=o.snap});
+ const list=Object.values(db.subs).filter(s=>(!area||s.area===area)&&(s.m+' '+s.name).includes(q)).sort((a,c)=>String(a.area).localeCompare(c.area,'ar')||String(a.m).localeCompare(c.m,'en',{numeric:true}));
+ const months=year?MONTHS.map((_,i)=>y+'-'+String(i+1).padStart(2,'0')):[m];
+ const data=list.map(s=>{const p=months.map(k=>last[s.m+'|'+k]);return{s,p,use:add(p.map(x=>x?.use))}});
+ const areas={};data.forEach(x=>{const a=areas[x.s.area||'غير محدد']??={n:0,read:0,use:0};a.n++;if(x.p.some(Boolean))a.read++;a.use=r2(a.use+x.use)});
+ const main=year?table(['العداد','الاسم','المنطقة',...months.map((_,i)=>i+1),'الإجمالي'],data.map(x=>[esc(x.s.m),esc(x.s.name),esc(x.s.area||''),...x.p.map(p=>p?p.use:'—'),x.use]))
+  :table(['العداد','الاسم','المنطقة','السابقة','الحالية','الاستهلاك م³'],data.map(({s,p:[p]})=>[esc(s.m),esc(s.name),esc(s.area||''),p?p.prev:'—',p?p.last:'—',p?p.use:'لم يُقرأ']));
+ $('t_o').innerHTML=`<h3>${year?'استهلاك سنة '+y:'قراءات شهر '+m}</h3>${main}<h3>استهلاك المناطق</h3>${table(['المنطقة','المشتركون','المقروءة','الاستهلاك م³'],Object.entries(areas).map(([k,a])=>[esc(k),a.n,a.read,a.use]))}<p><b>إجمالي الاستهلاك: ${add(data.map(x=>x.use))} م³</b></p>`}
+b.onclick=()=>{[...bs.children].slice(1).forEach(x=>x.hidden=x!==d);[...bar.children].forEach(x=>x.classList.toggle('on',x===b));
+ const v=$('t_a').value;$('t_a').innerHTML='<option value="">كل المناطق</option>'+[...$('area').options].map(o=>`<option>${esc(o.value)}</option>`).join('');$('t_a').value=v;draw()};
+['t_m','t_v','t_a'].forEach(i=>$(i).onchange=draw);$('t_q').oninput=draw;
+$('t_p').onclick=()=>{draw();pr('td,th{font-size:10px}tr{page-break-inside:avoid}',$('t_o').innerHTML,'جدول القراءات')}})();
+</script>
+<script>
+(()=>{const S=db.set,box=$('rm').closest('.box')||$('rm').parentElement;
+const byCode=(a,b)=>String(a).localeCompare(String(b),'en',{numeric:true});
+const route=()=>{const all=Object.keys(db.subs).sort(byCode),o=(S.order||[]).filter(m=>db.subs[m]);return[...o,...all.filter(m=>!o.includes(m))]};
+const active=()=>route().filter(m=>db.subs[m].status!=='موقف');
+const done=m=>(db.subs[m].months||[]).includes($('month').value);
+box.insertAdjacentHTML('beforebegin','<div class="box"><label>الإرسال بعد القراءة<select id="r_send"><option value="">حسب إعداد المشترك</option><option value="wa">واتساب (الرسالة جاهزة)</option><option value="none">بدون إرسال</option></select></label><label><input type="checkbox" id="r_on" style="width:auto;min-height:0"> قراءة متتابعة حسب المسار</label><button class="alt" id="r_edit">ترتيب مسار القراءة</button><div id="r_card" hidden><h3 id="r_info"></h3><button class="alt" id="r_prev">السابق</button> <button class="alt" id="r_next">التالي</button> <button id="r_un">أول غير مقروء</button></div></div>');
+let i=0;
+function card(){const on=!!+S.routeOn,l=active();$('r_card').hidden=!on||!l.length;if(!on||!l.length)return;i=(i+l.length)%l.length;const m=l[i],s=db.subs[m];
+ $('rm').value=m;$('cur').value=$('oth').value=$('mnt').value=$('oldl').value=$('newf').value='';$('nmc').checked=false;$('nmb').hidden=true;preview();
+ $('r_info').innerHTML=`${i+1} من ${l.length} — ${esc(s.name)}<br>العداد ${esc(m)} — ${esc(s.area||'')}<br>السابقة: ${s.last} ${done(m)?'✅ تمت قراءته':''}<br><small>المقروء ${l.filter(done).length} من ${l.length}</small>`}
+const unread=from=>{const l=active();for(let k=0;k<l.length;k++){const j=(from+k)%l.length;if(!done(l[j])){i=j;return card()}}card();toast('اكتملت قراءة جميع المشتركين')};
+$('r_prev').onclick=()=>{i--;card()};$('r_next').onclick=()=>{i++;card()};$('r_un').onclick=()=>unread(0);
+$('r_send').value=S.readSend||'';$('r_send').onchange=e=>{S.readSend=e.target.value;save()};
+$('r_on').checked=!!+S.routeOn;$('r_on').onchange=e=>{S.routeOn=+e.target.checked;save();S.routeOn?unread(0):card()};
+$('month').addEventListener('change',()=>{if(+S.routeOn)unread(0)});
+const sr=saveRead;let reading=null;
+window.saveRead=async()=>{const m=$('rm').value,s=db.subs[m],was=s&&done(m);reading=m;try{await sr()}finally{reading=null}if(+S.routeOn&&s&&!was&&done(m))unread(active().indexOf(m)+1)};
+const of0=offer;window.offer=(m,text)=>{const s=db.subs[m];if(reading!==m||!S.readSend)return of0(m,text);const old=s.send;s.send=S.readSend;try{of0(m,text)}finally{s.send=old}};
+document.body.insertAdjacentHTML('beforeend','<dialog id="rt" style="white-space:normal;max-height:85vh"><h3>ترتيب مسار القراءة</h3><p>اكتب رقم الموضع الجديد بجانب المشترك، أو الصق أرقام العدادات بالترتيب (سطر لكل عداد).</p><div id="rl"></div><textarea id="rp" rows="4" style="width:100%"></textarea><button id="rok">تطبيق اللصق</button> <button class="alt" id="rx">إغلاق</button></dialog>');
+const list=()=>{$('rl').innerHTML=route().map((m,k)=>`<div style="display:flex;gap:6px;align-items:center"><input data-r="${esc(m)}" value="${k+1}" inputmode="numeric" style="width:64px"><span>${esc(db.subs[m].name)} (${esc(m)})</span></div>`).join('')};
+const keep=o=>{S.order=o;save();list();card()};
+$('rl').onchange=e=>{const m=e.target.dataset.r,o=route(),to=Math.round(num(e.target.value))-1;if(!(to>=0))return list();o.splice(o.indexOf(m),1);o.splice(to,0,m);keep(o)};
+$('rok').onclick=()=>{const o=[...new Set($('rp').value.split('\n').map(x=>txt(x.trim())).filter(m=>db.subs[m]))];if(!o.length)return toast('لم أجد أرقام عدادات مطابقة');$('rp').value='';keep([...o,...route().filter(m=>!o.includes(m))]);toast('رُتب '+o.length)};
+$('r_edit').onclick=()=>{if(deny('bill'))return;list();$('rt').showModal()};$('rx').onclick=()=>$('rt').close();
+const rd=render;window.render=()=>{const keepM=$('rm').value;rd();if(keepM)$('rm').value=keepM;
+ const l=$('list');[...l.children].filter(d=>d.querySelector('[data-m]')).sort((a,b)=>byCode(a.querySelector('[data-m]').dataset.m,b.querySelector('[data-m]').dataset.m)).forEach(d=>l.append(d))};
+render();if(+S.routeOn)unread(0)})();
 </script>
 </body></html>
