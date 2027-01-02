@@ -39,14 +39,24 @@ jobs:
           cp node_modules/qrcode-generator/qrcode.js www/
           echo '{"appId":"com.hajal.water.admin","appName":"إدارة مياه حجل","webDir":"www","android":{"adjustMarginsForEdgeToEdge":"force"}}' > capacitor.config.json
           npx cap add android
+          sed -i 's#<application#<uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-feature android:name="android.hardware.telephony" android:required="false" />\n    <application#' android/app/src/main/AndroidManifest.xml
           cat > android/app/src/main/java/com/hajal/water/admin/MainActivity.java <<'JAVA'
           package com.hajal.water.admin;
+          import android.Manifest;
           import android.content.Context;
+          import android.content.ContentValues;
+          import android.os.Build;
+          import android.util.Base64;
+          import android.provider.MediaStore;
+          import androidx.core.content.FileProvider;
+          import java.io.*;
           import android.content.Intent;
+          import android.content.pm.PackageManager;
           import android.net.Uri;
           import android.os.Bundle;
           import android.print.PrintAttributes;
           import android.print.PrintManager;
+          import android.telephony.SmsManager;
           import android.webkit.*;
           import com.getcapacitor.BridgeActivity;
           public class MainActivity extends BridgeActivity {
@@ -72,11 +82,61 @@ jobs:
                   i.setPackage(pkg);
                   try { startActivity(i); } catch (Exception e) { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
                 }
+                @JavascriptInterface public String sms(String phone, String text) {
+                  if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+                    runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 7));
+                    return "perm";
+                  }
+                  try {
+                    SmsManager m = SmsManager.getDefault();
+                    m.sendMultipartTextMessage(phone, null, m.divideMessage(text), null, null);
+                    return "ok";
+                  } catch (Exception e) { return "error: " + e.getMessage(); }
+                }
+                @JavascriptInterface public String backup(String name, String data) {
+                  try {
+                    OutputStream o;
+                    if (Build.VERSION.SDK_INT >= 29) {
+                      ContentValues v = new ContentValues();
+                      v.put("_display_name", name);
+                      v.put("mime_type", "application/json");
+                      v.put("relative_path", "Download/HajalBackup");
+                      o = getContentResolver().openOutputStream(getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v));
+                    } else o = new FileOutputStream(new File(getExternalFilesDir(null), name));
+                    try (OutputStream s = o) { s.write(data.getBytes("UTF-8")); }
+                    return "ok";
+                  } catch (Exception e) { return "error: " + e.getMessage(); }
+                }
+                @JavascriptInterface public String share(String name, String data) {
+                  try {
+                    File f = new File(getCacheDir(), name);
+                    try (OutputStream s = new FileOutputStream(f)) { s.write(data.getBytes("UTF-8")); }
+                    Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("application/json")
+                      .putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, "Backup"));
+                    return "ok";
+                  } catch (Exception e) { return "error: " + e.getMessage(); }
+                }
+                @JavascriptInterface public String img(String name, String b64) {
+                  try {
+                    File f = new File(getCacheDir(), name);
+                    try (OutputStream s = new FileOutputStream(f)) { s.write(Base64.decode(b64, Base64.DEFAULT)); }
+                    Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("image/png")
+                      .putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, "Send"));
+                    return "ok";
+                  } catch (Exception e) { return "error: " + e.getMessage(); }
+                }
               }, "Printer");
+              if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 7);
               getBridge().getWebView().reload();
             }
           }
           JAVA
+          echo "android { signingConfigs { debug { storeFile file('$GITHUB_WORKSPACE/debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } } }" >> android/app/build.gradle
           cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
